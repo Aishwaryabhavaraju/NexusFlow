@@ -15,12 +15,6 @@ import { useAlerts } from '../context/AlertContext';
 import { useTheme } from '../context/ThemeContext';
 import { MOCK_DEVICES } from '../constants/devices';
 
-const SEVERITY_STYLES = {
-  critical: 'bg-rose-900/30 border-rose-700 text-rose-300',
-  warn:     'bg-amber-900/20 border-amber-700 text-amber-300',
-  info:     'bg-blue-900/20 border-blue-700 text-blue-300',
-};
-
 const TIME_PRESETS = [
   { id: 'all',    label: 'All Time' },
   { id: '15m',    label: 'Last 15m' },
@@ -41,18 +35,13 @@ export default function AlertHistory({ onBack }) {
   const [startDate, setStartDate]       = useState('');
   const [endDate, setEndDate]           = useState('');
 
-  // Filter alerts by search, severity, device, and date/time
   const filtered = useMemo(() => {
     const now = Date.now();
 
     return alerts.filter((a) => {
-      // 1. Severity filter
       if (severity !== 'all' && a.severity !== severity) return false;
-
-      // 2. Device filter
       if (deviceFilter !== 'all' && a.deviceId && a.deviceId !== deviceFilter) return false;
 
-      // 3. Search filter
       if (search) {
         const q = search.toLowerCase();
         const msg = (a.message || '').toLowerCase();
@@ -63,7 +52,6 @@ export default function AlertHistory({ onBack }) {
         }
       }
 
-      // 4. Time range filter
       const alertTime = new Date(a.timestamp).getTime();
 
       if (timePreset === '15m') {
@@ -95,7 +83,6 @@ export default function AlertHistory({ onBack }) {
     });
   }, [alerts, search, severity, deviceFilter, timePreset, startDate, endDate]);
 
-  // Export alerts as CSV
   const handleExportCSV = () => {
     if (!filtered || filtered.length === 0) {
       toast.error('No alerts available to export with current filters.');
@@ -155,10 +142,8 @@ export default function AlertHistory({ onBack }) {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast.success(`Exported ${filtered.length} alert records to CSV!`, {
-        icon: '📊',
-      });
-    } catch (err) {
+      toast.success(`Exported ${filtered.length} alert records to CSV!`, { icon: '📊' });
+    } catch {
       toast.error('Failed to export alerts to CSV.');
     }
   };
@@ -177,39 +162,48 @@ export default function AlertHistory({ onBack }) {
   const hasActiveFilters =
     search || severity !== 'all' || timePreset !== 'all' || deviceFilter !== 'all' || startDate || endDate;
 
+  const inputStyle = isDark
+    ? 'bg-slate-900/80 border-slate-700 text-slate-200 placeholder:text-slate-500'
+    : 'bg-white border-slate-300 text-slate-800 placeholder:text-slate-400 shadow-xs';
+
   return (
-    <div className="min-h-screen bg-slate-900 text-white light-bg p-4 md:p-6 flex flex-col gap-5">
+    <div className={`min-h-screen p-4 md:p-6 flex flex-col gap-5 ${isDark ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}>
       {/* ── Top Header ── */}
       <header className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}
-            className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors border border-slate-700"
+            className={`p-2 rounded-xl transition-colors border cursor-pointer ${
+              isDark
+                ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border-slate-700'
+                : 'bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border-slate-200 shadow-xs'
+            }`}
             title="Return to Dashboard"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-white light-text flex items-center gap-2">
+            <h1 className={`text-xl font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
               Alert History
             </h1>
-            <p className="text-xs text-slate-400 light-muted">
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Auditing, date range analysis & CSV download ({filtered.length} of {alerts.length} matches)
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs bg-slate-800/80 border border-slate-700 rounded-full px-3 py-1.5 light-card">
-            <span className="text-red-400 font-semibold">{todayCounts.critical} critical</span>
-            <span className="text-slate-500">·</span>
-            <span className="text-yellow-400 font-semibold">{todayCounts.warn} warnings today</span>
+          <div className={`flex items-center gap-1.5 text-xs border rounded-full px-3.5 py-1.5 ${
+            isDark ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-700 shadow-xs'
+          }`}>
+            <span className="text-rose-500 font-bold">{todayCounts.critical} critical</span>
+            <span>·</span>
+            <span className="text-amber-500 font-bold">{todayCounts.warn} warnings today</span>
           </div>
 
-          {/* Export CSV button */}
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs transition-colors shadow-sm cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors shadow-sm cursor-pointer"
           >
             <Download size={14} />
             <span>Export CSV ({filtered.length})</span>
@@ -218,13 +212,15 @@ export default function AlertHistory({ onBack }) {
       </header>
 
       {/* ── Filter Controls Container ── */}
-      <div className="bg-slate-800/60 border border-slate-700 light-card rounded-xl p-4 flex flex-col gap-3">
+      <div className={`border rounded-xl p-4 flex flex-col gap-3.5 shadow-sm ${
+        isDark ? 'bg-slate-800/60 border-slate-700/80' : 'bg-white border-slate-200/90'
+      }`}>
         {/* Row 1: Search + Device Selector + Reset */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
-              className="w-full bg-slate-900/80 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-200 light-text placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+              className={`w-full border rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-cyan-500 transition-colors ${inputStyle}`}
               placeholder="Search by keyword, sensor name, device, message…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -233,11 +229,11 @@ export default function AlertHistory({ onBack }) {
 
           {/* Device Filter */}
           <div className="flex items-center gap-1.5">
-            <Cpu size={14} className="text-slate-400 ml-1" />
+            <Cpu size={14} className={isDark ? 'text-slate-400' : 'text-slate-500'} />
             <select
               value={deviceFilter}
               onChange={(e) => setDeviceFilter(e.target.value)}
-              className="bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 light-text focus:outline-none focus:border-cyan-500"
+              className={`border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-cyan-500 font-medium transition-colors cursor-pointer ${inputStyle}`}
             >
               <option value="all">All Monitored Devices</option>
               {MOCK_DEVICES.map((d) => (
@@ -252,7 +248,11 @@ export default function AlertHistory({ onBack }) {
           {hasActiveFilters && (
             <button
               onClick={handleResetFilters}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border ${
+                isDark
+                  ? 'bg-slate-700/60 hover:bg-slate-700 text-slate-300 border-slate-600'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+              }`}
               title="Reset all filters"
             >
               <RotateCcw size={12} />
@@ -262,20 +262,22 @@ export default function AlertHistory({ onBack }) {
         </div>
 
         {/* Row 2: Severity Tabs + Time Preset Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-700/50">
+        <div className={`flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t ${
+          isDark ? 'border-slate-700/50' : 'border-slate-100'
+        }`}>
           {/* Severity filter */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1 mr-1">
+            <span className={`text-[10px] uppercase font-bold flex items-center gap-1 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <Filter size={11} /> Severity:
             </span>
             {['all', 'critical', 'warn', 'info'].map((s) => (
               <button
                 key={s}
                 onClick={() => setSeverity(s)}
-                className={`text-[11px] px-2.5 py-1 rounded-md capitalize transition-colors ${
+                className={`text-[11px] px-2.5 py-1 rounded-lg capitalize transition-colors font-medium cursor-pointer ${
                   severity === s
-                    ? 'bg-cyan-700 text-cyan-100 font-semibold'
-                    : 'text-slate-400 hover:bg-slate-700/60'
+                    ? 'bg-cyan-600 text-white font-bold shadow-xs'
+                    : isDark ? 'text-slate-400 hover:bg-slate-700/60' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {s}
@@ -285,17 +287,17 @@ export default function AlertHistory({ onBack }) {
 
           {/* Time Preset filter */}
           <div className="flex items-center gap-1 flex-wrap">
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1 mr-1">
+            <span className={`text-[10px] uppercase font-bold flex items-center gap-1 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <Clock size={11} /> Range:
             </span>
             {TIME_PRESETS.map((p) => (
               <button
                 key={p.id}
                 onClick={() => setTimePreset(p.id)}
-                className={`text-[11px] px-2.5 py-1 rounded-md transition-colors ${
+                className={`text-[11px] px-2.5 py-1 rounded-lg transition-colors font-medium cursor-pointer ${
                   timePreset === p.id
-                    ? 'bg-cyan-700 text-cyan-100 font-semibold'
-                    : 'text-slate-400 hover:bg-slate-700/60'
+                    ? 'bg-cyan-600 text-white font-bold shadow-xs'
+                    : isDark ? 'text-slate-400 hover:bg-slate-700/60' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {p.label}
@@ -304,31 +306,33 @@ export default function AlertHistory({ onBack }) {
           </div>
         </div>
 
-        {/* Row 3: Custom Date/Time Inputs (only if "custom" is selected) */}
+        {/* Row 3: Custom Date/Time Inputs */}
         {isCustomTime && (
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-700/60 bg-slate-900/40 p-2.5 rounded-lg">
-            <span className="text-xs text-slate-300 font-medium flex items-center gap-1">
-              <Calendar size={13} className="text-cyan-400" />
+          <div className={`flex flex-wrap items-center gap-3 pt-2.5 border-t p-3 rounded-xl ${
+            isDark ? 'border-slate-700/60 bg-slate-900/50' : 'border-slate-200 bg-slate-50'
+          }`}>
+            <span className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+              <Calendar size={14} className="text-cyan-500" />
               Custom Range:
             </span>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <span>From:</span>
+            <div className="flex items-center gap-1.5 text-xs text-slate-500">
+              <span className="font-medium">From:</span>
               <input
                 type="datetime-local"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                className={`border rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-cyan-500 font-mono ${inputStyle}`}
               />
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <span>To:</span>
+            <div className="flex items-center gap-1.5 text-xs text-slate-500">
+              <span className="font-medium">To:</span>
               <input
                 type="datetime-local"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                className={`border rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-cyan-500 font-mono ${inputStyle}`}
               />
             </div>
 
@@ -338,7 +342,7 @@ export default function AlertHistory({ onBack }) {
                   setStartDate('');
                   setEndDate('');
                 }}
-                className="text-[11px] text-cyan-400 hover:underline"
+                className="text-xs text-cyan-500 hover:underline font-medium cursor-pointer ml-auto"
               >
                 Clear custom dates
               </button>
@@ -348,9 +352,13 @@ export default function AlertHistory({ onBack }) {
       </div>
 
       {/* ── Table Container ── */}
-      <div className="overflow-x-auto rounded-xl border border-slate-700 light-card shadow-sm">
+      <div className={`overflow-x-auto rounded-xl border shadow-sm ${
+        isDark ? 'bg-slate-900/60 border-slate-700/80' : 'bg-white border-slate-200'
+      }`}>
         <table className="w-full text-sm">
-          <thead className="bg-slate-800/80 text-slate-400 text-xs uppercase tracking-wider">
+          <thead className={`text-xs uppercase tracking-wider font-semibold ${
+            isDark ? 'bg-slate-800/80 text-slate-400' : 'bg-slate-100 text-slate-600 border-b border-slate-200'
+          }`}>
             <tr>
               <th className="px-4 py-3 text-left">Timestamp</th>
               <th className="px-4 py-3 text-left">Device</th>
@@ -361,15 +369,17 @@ export default function AlertHistory({ onBack }) {
               <th className="px-4 py-3 text-left">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-slate-500 text-xs">
+                <td colSpan={7} className="px-4 py-14 text-center">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <FileSpreadsheet size={32} className="text-slate-600" />
-                    <p className="font-medium text-slate-400">No alerts match your filter criteria.</p>
-                    <p className="text-[11px] text-slate-500">
-                      Try widening your date/time range or resetting search keywords.
+                    <FileSpreadsheet size={34} className={isDark ? 'text-slate-600' : 'text-slate-300'} />
+                    <p className={`font-bold text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      No alerts match your filter criteria.
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      Try widening your date/time range or resetting search filters.
                     </p>
                   </div>
                 </td>
@@ -377,48 +387,67 @@ export default function AlertHistory({ onBack }) {
             ) : (
               filtered.map((a) => {
                 const dateObj = new Date(a.timestamp);
+                let badgeClass = isDark
+                  ? 'bg-blue-900/30 border-blue-700 text-blue-300'
+                  : 'bg-blue-50 border-blue-200 text-blue-700';
+
+                if (a.severity === 'critical') {
+                  badgeClass = isDark
+                    ? 'bg-rose-900/30 border-rose-700 text-rose-300'
+                    : 'bg-rose-50 border-rose-200 text-rose-700';
+                } else if (a.severity === 'warn') {
+                  badgeClass = isDark
+                    ? 'bg-amber-900/20 border-amber-700 text-amber-300'
+                    : 'bg-amber-50 border-amber-200 text-amber-700';
+                }
+
                 return (
-                  <tr key={a.id} className="hover:bg-slate-800/60 transition-colors">
-                    <td className="px-4 py-3 text-slate-400 whitespace-nowrap text-xs">
-                      <div>{dateObj.toLocaleDateString()}</div>
-                      <div className="text-[10px] text-slate-500">{dateObj.toLocaleTimeString()}</div>
+                  <tr
+                    key={a.id}
+                    className={`transition-colors ${isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50'}`}
+                  >
+                    <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-400 font-mono">
+                      <div className={isDark ? 'text-slate-300' : 'text-slate-700 font-medium'}>
+                        {dateObj.toLocaleDateString()}
+                      </div>
+                      <div className="text-[10px] text-slate-400">{dateObj.toLocaleTimeString()}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-200 text-xs font-medium">
-                      <span className="truncate block max-w-[140px]" title={a.deviceName}>
+                    <td className="px-4 py-3 text-xs font-semibold">
+                      <span className={`truncate block max-w-[140px] ${isDark ? 'text-slate-200' : 'text-slate-800'}`} title={a.deviceName}>
                         {a.deviceName || 'Turbine #1'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-200 capitalize font-medium text-xs">
+                    <td className={`px-4 py-3 capitalize font-bold text-xs ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                       {a.sensor ?? '—'}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                          SEVERITY_STYLES[a.severity] ?? SEVERITY_STYLES.info
-                        }`}
-                      >
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}`}>
                         {(a.severity ?? 'info').toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-300 tabular-nums">
+                    <td className="px-4 py-3 text-xs tabular-nums font-mono">
                       {a.value != null ? (
                         <span>
-                          <strong className="text-white">{Number(a.value).toFixed(2)}</strong>
+                          <strong className={isDark ? 'text-white' : 'text-slate-900'}>
+                            {Number(a.value).toFixed(2)}
+                          </strong>
                           {a.threshold != null && (
-                            <span className="text-slate-500 ml-1">/ {Number(a.threshold).toFixed(1)}</span>
+                            <span className="text-slate-400 ml-1">/ {Number(a.threshold).toFixed(1)}</span>
                           )}
                         </span>
                       ) : (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-slate-400">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-300 text-xs max-w-xs">{a.message}</td>
+                    <td className={`px-4 py-3 text-xs max-w-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {a.message}
+                    </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`text-[10px] font-semibold ${
-                          a.acknowledged ? 'text-emerald-400' : 'text-amber-400'
-                        }`}
-                      >
+                      <span className={`text-[10px] font-bold ${
+                        a.acknowledged
+                          ? 'text-emerald-500'
+                          : isDark ? 'text-amber-400' : 'text-amber-600'
+                      }`}>
                         {a.acknowledged ? '✓ Acknowledged' : '● Pending'}
                       </span>
                     </td>

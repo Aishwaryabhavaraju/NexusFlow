@@ -25,7 +25,7 @@ function AppShell() {
     });
   }, [addAlert]);
 
-  const bgBase = isDark ? 'bg-slate-950' : 'bg-slate-100';
+  const bgBase = isDark ? 'bg-slate-950' : 'bg-slate-50';
   const toastStyle = isDark
     ? { background: '#1e293b', color: '#e2e8f0', border: '1px solid #334155' }
     : { background: '#ffffff', color: '#1e293b', border: '1px solid #e2e8f0' };

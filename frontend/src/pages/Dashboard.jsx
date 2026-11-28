@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SlidersHorizontal, Activity } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import MetricCard from '../components/dashboard/MetricCard';
 import LiveChart from '../components/dashboard/LiveChart';
 import AlertPanel from '../components/dashboard/AlertPanel';
@@ -62,18 +62,18 @@ export default function Dashboard({ onViewHistory }) {
   }, [latest, sensors, thresholds, selectedDevice, addAlert]);
 
   const prevLatest = series[series.length - 2] ?? latest;
-  const baseText = isDark ? 'text-slate-200' : 'text-slate-800';
+  const baseText = isDark ? 'text-slate-100' : 'text-slate-900';
   const mutedText = isDark ? 'text-slate-400' : 'text-slate-500';
 
   return (
-    <div className="flex flex-col gap-5 p-4 md:p-6 w-full">
+    <div className="flex flex-col gap-5 p-4 md:p-6 w-full max-w-7xl mx-auto">
       {/* ── Top Bar ── */}
       <header className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className={`text-xl font-bold tracking-tight ${baseText} flex items-center gap-2`}>
+          <h1 className={`text-xl font-black tracking-tight ${baseText} flex items-center gap-2`}>
             NexusFlow Dashboard
           </h1>
-          <p className={`text-xs ${mutedText}`}>
+          <p className={`text-xs font-medium ${mutedText}`}>
             Real-Time IoT Telemetry & Dynamic Rule Engine
           </p>
         </div>
@@ -86,10 +86,14 @@ export default function Dashboard({ onViewHistory }) {
           <button
             type="button"
             onClick={() => setThresholdsOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white transition-colors light-card"
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer shadow-xs ${
+              isDark
+                ? 'bg-slate-800/80 hover:bg-slate-800 border-slate-700/80 text-slate-200'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+            }`}
             title="Configure warning & critical thresholds"
           >
-            <SlidersHorizontal size={13} className="text-cyan-400" />
+            <SlidersHorizontal size={13} className="text-cyan-500" />
             <span className="hidden sm:inline">Thresholds</span>
           </button>
 
@@ -148,10 +152,10 @@ export default function Dashboard({ onViewHistory }) {
         </div>
       </section>
 
-      <footer className={`text-center text-[10px] ${mutedText} pb-2 flex items-center justify-center gap-3`}>
+      <footer className={`text-center text-[11px] ${mutedText} pb-2 flex items-center justify-center gap-3 pt-2 font-medium`}>
         <span>NexusFlow · Real-Time Dashboard & Alerting · {new Date().getFullYear()}</span>
         {onViewHistory && (
-          <button onClick={onViewHistory} className="underline hover:text-cyan-400 transition-colors">
+          <button onClick={onViewHistory} className="underline hover:text-cyan-500 text-cyan-600 transition-colors cursor-pointer">
             View Complete Alert History →
           </button>
         )}
