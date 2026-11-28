@@ -1,10 +1,6 @@
 const nodeRegistry = require("./nodeRegistry");
 
-const buildPipeline = (
-  parsedGraph,
-  sortedNodes,
-  context = {}
-) => {
+const buildPipeline = (parsedGraph, sortedNodes, context = {}) => {
   if (!Array.isArray(sortedNodes) || sortedNodes.length === 0) {
     throw new Error("No nodes available to build pipeline");
   }
@@ -15,37 +11,32 @@ const buildPipeline = (
     const nodeHandler = nodeRegistry[node.type];
 
     if (!nodeHandler) {
-      throw new Error(`No handler registered for node type: ${node.type}`);
+      throw new Error(`Unsupported node type: ${node.type}`);
     }
 
-    // Sensor node creates the source Observable
     if (node.type === "sensor") {
       if (pipeline$ !== null) {
         throw new Error("Multiple sensor nodes are not supported");
       }
 
       pipeline$ = nodeHandler(node, context);
-
       continue;
     }
 
-    // All other nodes must have a source stream
     if (!pipeline$) {
       throw new Error(
         `Sensor source must appear before node: ${node.id}`
       );
     }
 
-    // Create the RxJS operator
     const operator = nodeHandler(node, context);
 
     if (typeof operator !== "function") {
       throw new Error(
-        `Node ${node.id} did not return a valid RxJS operator`
+        `Node ${node.id} did not return an RxJS operator`
       );
     }
 
-    // Connect the next node to the existing stream
     pipeline$ = pipeline$.pipe(operator);
   }
 

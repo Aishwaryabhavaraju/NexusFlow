@@ -3,8 +3,12 @@ const { filter, map } = require("rxjs/operators");
 const createSensorStream = (node, context = {}) => {
   const { deviceId, metric } = node.data || {};
 
-  if (!deviceId || !metric) {
-    throw new Error("Sensor requires deviceId and metric");
+  if (!deviceId || typeof deviceId !== "string") {
+    throw new Error("Sensor requires a valid deviceId");
+  }
+
+  if (!metric || typeof metric !== "string") {
+    throw new Error("Sensor requires a valid metric");
   }
 
   const telemetryStream$ = context.telemetryStream$;
@@ -14,11 +18,12 @@ const createSensorStream = (node, context = {}) => {
   }
 
   return telemetryStream$.pipe(
-    filter(event => event.deviceId === deviceId),
-
-    filter(event => event.metric === metric),
-
-    map(event => ({
+    filter(
+      (event) =>
+        event.deviceId === deviceId &&
+        event.metric === metric
+    ),
+    map((event) => ({
       deviceId: event.deviceId,
       metric: event.metric,
       value: event.value,
@@ -28,4 +33,3 @@ const createSensorStream = (node, context = {}) => {
 };
 
 module.exports = createSensorStream;
-

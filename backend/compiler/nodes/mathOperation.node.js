@@ -11,20 +11,20 @@ const createMathOperation = (node) => {
   ];
 
   if (!supportedOperations.includes(operation)) {
-    throw new Error(`Unsupported math operation: ${operation}`);
+    throw new Error("Unsupported math operation");
   }
 
   if (typeof operand !== "number" || !Number.isFinite(operand)) {
-    throw new Error("Math operand must be a finite number");
+    throw new Error("Math operation requires a finite operand");
   }
 
   if (operation === "divide" && operand === 0) {
     throw new Error("Division by zero is not allowed");
   }
 
-  return source$ =>
+  return (source$) =>
     source$.pipe(
-      map(event => {
+      map((event) => {
         let result;
 
         switch (operation) {
@@ -46,7 +46,7 @@ const createMathOperation = (node) => {
         }
 
         if (!Number.isFinite(result)) {
-          throw new Error("Math operation produced an invalid value");
+          throw new Error("Math operation produced an invalid result");
         }
 
         return {
@@ -58,4 +58,3 @@ const createMathOperation = (node) => {
 };
 
 module.exports = createMathOperation;
-

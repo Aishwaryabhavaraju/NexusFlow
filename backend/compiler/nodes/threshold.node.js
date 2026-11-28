@@ -12,16 +12,16 @@ const createThreshold = (node) => {
   ];
 
   if (!supportedOperators.includes(operator)) {
-    throw new Error(`Unsupported threshold operator: ${operator}`);
+    throw new Error("Unsupported threshold operator");
   }
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error("Threshold value must be a finite number");
+    throw new Error("Threshold requires a finite numeric value");
   }
 
-  return source$ =>
+  return (source$) =>
     source$.pipe(
-      filter(event => {
+      filter((event) => {
         switch (operator) {
           case "gt":
             return event.value > value;
@@ -46,4 +46,3 @@ const createThreshold = (node) => {
 };
 
 module.exports = createThreshold;
-
