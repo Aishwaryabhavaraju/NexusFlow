@@ -1,0 +1,43 @@
+
+.register-card {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.register-card .login-heading {
+  margin-bottom: 22px;
+}
+
+.register-card .login-field {
+  margin-bottom: 15px;
+}
+
+.register-card .login-submit {
+  margin-top: 8px;
+}
+
+.register-login-link {
+  margin-top: 22px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.register-login-link button {
+  background: none;
+  border: none;
+  color: #38bdf8;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+.register-login-link button:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .register-card {
+    max-height: none;
+  }
+}
