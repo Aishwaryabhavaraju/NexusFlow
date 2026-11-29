@@ -23,16 +23,21 @@ const startWorkflow = async (graphId) => {
   let subscription;
 
   subscription = StreamCompiler.execute(graphData, {
-    sendAlert: alert => {
+    workflowId: graphId,
+
+    sendAlert: (alert) => {
       console.log("Workflow Alert:", alert);
     },
 
-    onData: data => {
+    onData: (data) => {
       console.log("Workflow processed telemetry:", data);
     },
 
-    onError: error => {
-      console.error("Workflow execution failed:", error.message);
+    onError: (error) => {
+      console.error(
+        "Workflow execution failed:",
+        error.message
+      );
 
       if (activeWorkflows.get(graphId) === subscription) {
         activeWorkflows.delete(graphId);

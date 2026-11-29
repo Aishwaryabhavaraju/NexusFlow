@@ -36,7 +36,8 @@ class StreamCompiler {
       sortedNodes,
       {
         telemetryStream$: options.telemetryStream$ || telemetryStream$,
-        sendAlert: options.sendAlert
+        sendAlert: options.sendAlert,
+        workflowId: options.workflowId || null
       }
     );
 
