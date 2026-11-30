@@ -15,6 +15,7 @@
     "test:math": "node scripts/test-math-threshold.js",
     "test:moving-average": "node scripts/test-moving-average.js",
     "test:action": "node scripts/test-action-trigger.js",
+    "test:rules": "node scripts/test-workflow-apis.js",
     "test:pipeline": "node scripts/test-pipeline-builder.js",
     "test:core-nodes": "node scripts/test-core-nodes.js",
     "test:live-telemetry": "node scripts/test-live-telemetry.js",
