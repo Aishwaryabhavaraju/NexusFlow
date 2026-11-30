@@ -10,6 +10,7 @@ import { DeviceProvider } from './context/DeviceContext';
 import Sidebar from './components/layout/Sidebar';
 import Dashboard from './pages/Dashboard';
 import AlertHistory from './pages/AlertHistory';
+import Chat from './pages/Chat';
 import Login from './pages/Login';
 import Register from './pages/Register';
 
@@ -61,10 +62,17 @@ function AppShell({ user, onLogout }) {
         />
 
         <main className="flex-1 overflow-y-auto scrollbar-thin">
-          {page === 'dashboard'
-            ? <Dashboard onViewHistory={() => setPage('history')} />
-            : <AlertHistory onBack={() => setPage('dashboard')} />
-          }
+          {page === 'dashboard' && (
+            <Dashboard onViewHistory={() => setPage('history')} />
+          )}
+
+          {page === 'history' && (
+            <AlertHistory onBack={() => setPage('dashboard')} />
+          )}
+
+          {page === 'chat' && (
+            <Chat user={user} />
+          )}
         </main>
       </div>
     </TelemetryProvider>

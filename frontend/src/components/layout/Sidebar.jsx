@@ -1,15 +1,26 @@
 import React, { useState } from 'react';
-import { Activity, History, ChevronLeft, ChevronRight, Cpu, Menu, X } from 'lucide-react';
+import {
+  Activity,
+  History,
+  MessageCircle,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  Menu,
+  X,
+  LogOut
+} from 'lucide-react';
 import { useAlerts } from '../../context/AlertContext';
 import { useTheme } from '../../context/ThemeContext';
 import ThemeToggle from '../ui/ThemeToggle';
 
 const NAV_ITEMS = [
-  { id: 'dashboard',    label: 'Dashboard',      icon: Activity },
-  { id: 'history',      label: 'Alert History',  icon: History  },
+  { id: 'dashboard', label: 'Dashboard', icon: Activity },
+  { id: 'history', label: 'Alert History', icon: History },
+  { id: 'chat', label: 'Team Chat', icon: MessageCircle },
 ];
 
-export default function Sidebar({ activePage, onNavigate }) {
+export default function Sidebar({ activePage, onNavigate, onLogout }) {
   const [collapsed, setCollapsed]   = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { unreadCount } = useAlerts();
@@ -46,6 +57,24 @@ export default function Sidebar({ activePage, onNavigate }) {
       ))}
     </nav>
   );
+    const LogoutButton = ({ mobile = false }) => (
+    <button
+      onClick={() => {
+        if (mobile) setMobileOpen(false);
+        onLogout?.();
+      }}
+      title="Logout"
+      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl
+        text-rose-500 hover:bg-rose-500/10 transition-all
+        cursor-pointer w-full ${mobile ? '' : 'text-left'}`}
+    >
+      <LogOut size={18} className="shrink-0" />
+      {(mobile || !collapsed) && (
+        <span className="text-sm font-medium">Logout</span>
+      )}
+    </button>
+  );
+
 
   return (
     <>
@@ -75,8 +104,11 @@ export default function Sidebar({ activePage, onNavigate }) {
         ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="p-4 pt-16 flex flex-col h-full">
           <NavContent />
-          <div className={`mt-4 pt-4 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+            <div className={`mt-4 pt-4 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
             <ThemeToggle showLabel />
+            <div className="mt-3">
+              <LogoutButton mobile />
+            </div>
           </div>
         </div>
       </aside>
@@ -97,6 +129,8 @@ export default function Sidebar({ activePage, onNavigate }) {
           <div className={`mt-auto pt-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'} flex flex-col gap-2`}>
             {!collapsed && <ThemeToggle showLabel />}
             {collapsed && <ThemeToggle />}
+
+            <LogoutButton />
           </div>
         </div>
 
