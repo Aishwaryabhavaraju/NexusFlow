@@ -8,9 +8,12 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { DeviceProvider } from './context/DeviceContext';
 
 import Sidebar from './components/layout/Sidebar';
+
 import Dashboard from './pages/Dashboard';
 import AlertHistory from './pages/AlertHistory';
+import Notifications from './pages/Notifications';
 import Chat from './pages/Chat';
+
 import Login from './pages/Login';
 import Register from './pages/Register';
 
@@ -62,17 +65,31 @@ function AppShell({ user, onLogout }) {
         />
 
         <main className="flex-1 overflow-y-auto scrollbar-thin">
+
+          {/* Dashboard */}
           {page === 'dashboard' && (
-            <Dashboard onViewHistory={() => setPage('history')} />
+            <Dashboard
+              onViewHistory={() => setPage('history')}
+            />
           )}
 
+          {/* Alert History */}
           {page === 'history' && (
-            <AlertHistory onBack={() => setPage('dashboard')} />
+            <AlertHistory
+              onBack={() => setPage('dashboard')}
+            />
           )}
 
+          {/* Notification Center */}
+          {page === 'notifications' && (
+            <Notifications />
+          )}
+
+          {/* Team Chat */}
           {page === 'chat' && (
             <Chat user={user} />
           )}
+
         </main>
       </div>
     </TelemetryProvider>
@@ -88,7 +105,9 @@ export default function App() {
 
   const [user, setUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('nexusflow_current_user')) || null;
+      return JSON.parse(
+        localStorage.getItem('nexusflow_current_user')
+      ) || null;
     } catch {
       return null;
     }
