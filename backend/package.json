@@ -16,6 +16,7 @@
     "test:moving-average": "node scripts/test-moving-average.js",
     "test:action": "node scripts/test-action-trigger.js",
     "test:rules": "node scripts/test-workflow-apis.js",
+    "test:socket": "node scripts/test-socket-events.js",
     "test:pipeline": "node scripts/test-pipeline-builder.js",
     "test:core-nodes": "node scripts/test-core-nodes.js",
     "test:live-telemetry": "node scripts/test-live-telemetry.js",
@@ -32,9 +33,11 @@
     "helmet": "^8.3.0",
     "mongoose": "^9.12.1",
     "morgan": "^1.12.1",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4"
   }
 }

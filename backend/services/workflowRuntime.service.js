@@ -1,5 +1,9 @@
 const Graph = require("../models/graph.model");
 const StreamCompiler = require("./streamCompiler.service");
+const {
+  broadcast,
+  broadcastToWorkflow
+} = require("./socket.service");
 
 // Stores workflow execution state and subscriptions.
 const workflowStates = new Map();
@@ -58,6 +62,16 @@ const startWorkflow = async (graphId) => {
 
       sendAlert: (alert) => {
         console.log("Workflow Alert:", alert);
+
+        // Broadcast to all connected clients.
+        broadcast("alert:triggered", alert);
+
+        // Broadcast to clients subscribed to this workflow.
+        broadcastToWorkflow(
+          graphId,
+          "alert:triggered",
+          alert
+        );
       },
 
       onData: (data) => {
@@ -79,6 +93,22 @@ const startWorkflow = async (graphId) => {
           executionRecord.stoppedAt = new Date();
 
           activeWorkflows.delete(graphId);
+
+          const errorEvent = {
+            type: "WORKFLOW_ERROR",
+            graphId,
+            status: "error",
+            message: error.message,
+            occurredAt: new Date()
+          };
+
+          broadcast("workflow:error", errorEvent);
+
+          broadcastToWorkflow(
+            graphId,
+            "workflow:error",
+            errorEvent
+          );
         }
       },
 
@@ -103,6 +133,21 @@ const startWorkflow = async (graphId) => {
     } else {
       executionRecord.status = "running";
       activeWorkflows.set(graphId, subscription);
+
+      const startedEvent = {
+        type: "WORKFLOW_STARTED",
+        graphId,
+        status: "running",
+        startedAt: executionRecord.startedAt
+      };
+
+      broadcast("workflow:started", startedEvent);
+
+      broadcastToWorkflow(
+        graphId,
+        "workflow:started",
+        startedEvent
+      );
     }
 
     return {
@@ -118,6 +163,14 @@ const startWorkflow = async (graphId) => {
 
       activeWorkflows.delete(graphId);
     }
+
+    broadcast("workflow:error", {
+      type: "WORKFLOW_ERROR",
+      graphId,
+      status: "error",
+      message: error.message,
+      occurredAt: new Date()
+    });
 
     throw error;
   }
@@ -146,6 +199,21 @@ const stopWorkflow = (graphId) => {
     executionRecord.stoppedAt = new Date();
     executionRecord.subscription = null;
   }
+
+  const stoppedEvent = {
+    type: "WORKFLOW_STOPPED",
+    graphId,
+    status: "stopped",
+    stoppedAt: executionRecord?.stoppedAt || new Date()
+  };
+
+  broadcast("workflow:stopped", stoppedEvent);
+
+  broadcastToWorkflow(
+    graphId,
+    "workflow:stopped",
+    stoppedEvent
+  );
 
   return {
     graphId,

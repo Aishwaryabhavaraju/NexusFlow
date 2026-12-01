@@ -1,5 +1,6 @@
 const { Subject } = require("rxjs");
 const { map, tap } = require("rxjs/operators");
+const { broadcast } = require("./socket.service");
 
 // Shared Subject receives telemetry events
 const telemetrySubject = new Subject();
@@ -81,8 +82,18 @@ const publishTelemetry = (input) => {
   }
 
   // Broadcast every normalized event
-  events.forEach(event => {
+  events.forEach((event) => {
+    // Publish to active RxJS workflow subscriptions.
     telemetrySubject.next(event);
+
+    // Broadcast live telemetry to connected clients.
+    broadcast("telemetry:update", {
+      deviceId: event.deviceId,
+      metric: event.metric,
+      value: event.value,
+      timestamp: event.timestamp,
+      receivedAt: new Date()
+    });
   });
 
   return events;
