@@ -1,54 +1,251 @@
+
 @import "tailwindcss";
 
-/* ── Typography & Base Defaults ─────────────────────────────── */
+/* ── Base ─────────────────────────────────────────────────── */
+
 :root {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: dark;
-}
-
-/* ── Dark theme ─────────────────────────────────────────────── */
-.dark {
-  --bg-base:        #0b1120;
-  --bg-surface:     #0f172a;
-  --bg-card:        rgba(30, 41, 59, 0.65);
-  --bg-card-subtle: #0f172a;
-  --border:         #334155;
-  --border-subtle:  #1e293b;
-  --text-primary:   #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted:     #94a3b8;
-  --card-shadow:    0 4px 20px -2px rgba(0, 0, 0, 0.4);
-  color-scheme: dark;
-}
-
-/* ── Light theme ────────────────────────────────────────────── */
-.light {
-  --bg-base:        #f8fafc;
-  --bg-surface:     #ffffff;
-  --bg-card:        #ffffff;
-  --bg-card-subtle: #f1f5f9;
-  --border:         #e2e8f0;
-  --border-subtle:  #f1f5f9;
-  --text-primary:   #0f172a;
-  --text-secondary: #334155;
-  --text-muted:     #64748b;
-  --card-shadow:    0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
-  color-scheme: light;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   background-color: var(--bg-base);
   color: var(--text-primary);
-  transition: background-color 0.25s ease, color 0.25s ease;
-  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* ── Universal Light Mode Component Overrides ───────────────── */
+/* ── Classic Dark ─────────────────────────────────────────── */
+
+.dark {
+  --bg-base: #0b1120;
+  --bg-surface: #0f172a;
+  --bg-card: #1e293b;
+  --bg-raised: #27364b;
+  --bg-card-subtle: #0f172a;
+
+  --border: #334155;
+  --border-subtle: #1e293b;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.15);
+
+  color-scheme: dark;
+}
+
+/* ── Clean Light ──────────────────────────────────────────── */
+
+.light {
+  --bg-base: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-raised: #f1f5f9;
+  --bg-card-subtle: #f1f5f9;
+
+  --border: #e2e8f0;
+  --border-subtle: #f1f5f9;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+
+  color-scheme: light;
+}
+
+/* ── Midnight Blue ────────────────────────────────────────── */
+
+.midnight {
+  --bg-base: #071426;
+  --bg-surface: #0b1b31;
+  --bg-card: #102642;
+  --bg-raised: #173454;
+  --bg-card-subtle: #0c2039;
+
+  --border: #25496d;
+  --border-subtle: #193652;
+
+  --text-primary: #eaf6ff;
+  --text-secondary: #bfd8ed;
+  --text-muted: #83a9ca;
+
+  --accent: #60c8ff;
+  --accent-soft: rgba(96, 200, 255, 0.15);
+
+  --card-shadow: 0 8px 28px rgba(0, 8, 25, 0.35);
+
+  color-scheme: dark;
+}
+
+/* ── Emerald ──────────────────────────────────────────────── */
+
+.emerald {
+  --bg-base: #071b17;
+  --bg-surface: #0b2822;
+  --bg-card: #10382f;
+  --bg-raised: #17483c;
+  --bg-card-subtle: #0d3028;
+
+  --border: #285b4c;
+  --border-subtle: #1b463a;
+
+  --text-primary: #e9fff5;
+  --text-secondary: #b9e8d2;
+  --text-muted: #83c9aa;
+
+  --accent: #4de0b5;
+  --accent-soft: rgba(77, 224, 181, 0.15);
+
+  --card-shadow: 0 8px 28px rgba(0, 15, 10, 0.35);
+
+  color-scheme: dark;
+}
+
+/* ── Midnight: Backgrounds ────────────────────────────────── */
+
+.midnight .bg-slate-950 {
+  background-color: var(--bg-base) !important;
+}
+
+.midnight .bg-slate-900 {
+  background-color: var(--bg-surface) !important;
+}
+
+.midnight .bg-slate-800 {
+  background-color: var(--bg-card) !important;
+}
+
+.midnight .bg-slate-700 {
+  background-color: var(--bg-raised) !important;
+}
+
+/* ── Emerald: Backgrounds ─────────────────────────────────── */
+
+.emerald .bg-slate-950 {
+  background-color: var(--bg-base) !important;
+}
+
+.emerald .bg-slate-900 {
+  background-color: var(--bg-surface) !important;
+}
+
+.emerald .bg-slate-800 {
+  background-color: var(--bg-card) !important;
+}
+
+.emerald .bg-slate-700 {
+  background-color: var(--bg-raised) !important;
+}
+
+/* ── Midnight: Text ───────────────────────────────────────── */
+
+.midnight .text-slate-100,
+.midnight .text-slate-200 {
+  color: var(--text-primary) !important;
+}
+
+.midnight .text-slate-300 {
+  color: var(--text-secondary) !important;
+}
+
+.midnight .text-slate-400,
+.midnight .text-slate-500 {
+  color: var(--text-muted) !important;
+}
+
+/* ── Emerald: Text ────────────────────────────────────────── */
+
+.emerald .text-slate-100,
+.emerald .text-slate-200 {
+  color: var(--text-primary) !important;
+}
+
+.emerald .text-slate-300 {
+  color: var(--text-secondary) !important;
+}
+
+.emerald .text-slate-400,
+.emerald .text-slate-500 {
+  color: var(--text-muted) !important;
+}
+
+/* ── Midnight: Borders ────────────────────────────────────── */
+
+.midnight .border-slate-800,
+.midnight .border-slate-700,
+.midnight .border-slate-600 {
+  border-color: var(--border-subtle) !important;
+}
+
+/* ── Emerald: Borders ─────────────────────────────────────── */
+
+.emerald .border-slate-800,
+.emerald .border-slate-700,
+.emerald .border-slate-600 {
+  border-color: var(--border-subtle) !important;
+}
+
+/* ── Midnight: Cyan accents become icy blue ──────────────── */
+
+.midnight .text-cyan-400,
+.midnight .text-cyan-500 {
+  color: #60c8ff !important;
+}
+
+.midnight .bg-cyan-500 {
+  background-color: #0284c7 !important;
+}
+
+.midnight .border-cyan-500 {
+  border-color: #38bdf8 !important;
+}
+
+.midnight .bg-cyan-500\/20 {
+  background-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+/* ── Emerald: Cyan accents become mint ───────────────────── */
+
+.emerald .text-cyan-400,
+.emerald .text-cyan-500 {
+  color: #4de0b5 !important;
+}
+
+.emerald .bg-cyan-500 {
+  background-color: #0d9488 !important;
+}
+
+.emerald .border-cyan-500 {
+  border-color: #2dd4bf !important;
+}
+
+.emerald .bg-cyan-500\/20 {
+  background-color: rgba(45, 212, 191, 0.16) !important;
+}
+
+/* ── Accent hover effects ─────────────────────────────────── */
+
+.midnight button:hover {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.emerald button:hover {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* ── Light mode utility overrides ─────────────────────────── */
+
 .light .light-card {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .light .light-card-subtle {
@@ -81,28 +278,80 @@ body {
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
 }
+
 .light .light-input:focus {
-  border-color: #0891b2 !important;
-  box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.15) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
 }
 
-/* ── Scrollbars ─────────────────────────────────────────────── */
-.scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
-.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
-.dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-.light .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-.scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+/* ── Scrollbars ───────────────────────────────────────────── */
 
-/* ── Data flow particle animation ───────────────────────────── */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dark .scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+
+.light .scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.midnight .scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #25496d;
+  border-radius: 3px;
+}
+
+.emerald .scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #285b4c;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* ── Data Flow Animation ──────────────────────────────────── */
+
 @keyframes flowRight {
-  0%   { left: 2%;   opacity: 0;   transform: translateY(-50%) scale(0.6); }
-  10%  { opacity: 1; transform: translateY(-50%) scale(1); }
-  85%  { opacity: 1; }
-  100% { left: 90%;  opacity: 0;   transform: translateY(-50%) scale(0.6); }
+  0% {
+    left: 2%;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.6);
+  }
+
+  10% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 90%;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.6);
+  }
 }
 
-/* ── Glow pulse ─────────────────────────────────────────────── */
+/* ── Glow Pulse ───────────────────────────────────────────── */
+
 @keyframes glowPulse {
-  0%, 100% { opacity: 0.6; }
-  50%       { opacity: 1;   }
+  0%, 100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
