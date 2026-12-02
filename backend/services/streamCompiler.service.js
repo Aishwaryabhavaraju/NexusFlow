@@ -7,6 +7,10 @@ const {
   telemetryStream$
 } = require("./telemetryStream.service");
 
+const {
+  sendMockSMS
+} = require("./notification.service");
+
 class StreamCompiler {
   // Step 1: Parse, validate, sort and compile the graph
   compile(graph, options = {}) {
@@ -36,8 +40,10 @@ class StreamCompiler {
       sortedNodes,
       {
         telemetryStream$: options.telemetryStream$ || telemetryStream$,
+        workflowId: options.workflowId || null,
         sendAlert: options.sendAlert,
-        workflowId: options.workflowId || null
+        sendSMS: options.sendSMS || sendMockSMS,
+        onSMSResult: options.onSMSResult
       }
     );
 

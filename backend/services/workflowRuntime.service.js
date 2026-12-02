@@ -74,6 +74,18 @@ const startWorkflow = async (graphId) => {
         );
       },
 
+      onSMSResult: (result) => {
+        console.log("SMS Notification Result:", result);
+
+        broadcast("notification:sms", result);
+
+        broadcastToWorkflow(
+          graphId,
+          "notification:sms",
+          result
+        );
+      },
+
       onData: (data) => {
         console.log(
           `Workflow ${graphId} processed telemetry:`,

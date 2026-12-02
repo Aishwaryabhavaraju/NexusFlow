@@ -17,6 +17,7 @@
     "test:action": "node scripts/test-action-trigger.js",
     "test:rules": "node scripts/test-workflow-apis.js",
     "test:socket": "node scripts/test-socket-events.js",
+    "test:sms": "node scripts/test-sms-alert.js",
     "test:pipeline": "node scripts/test-pipeline-builder.js",
     "test:core-nodes": "node scripts/test-core-nodes.js",
     "test:live-telemetry": "node scripts/test-live-telemetry.js",
