@@ -275,6 +275,33 @@ const validateGraph = (parsedGraph) => {
         break;
       }
 
+      case NODE_TYPES.WEBHOOK: {
+        if (
+          typeof data.url !== "string" ||
+          !data.url.trim()
+        ) {
+          errors.push(
+            `Webhook node ${node.id} requires a URL`
+          );
+        } else {
+          try {
+            const parsedUrl = new URL(data.url);
+
+            if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+              errors.push(
+                `Webhook node ${node.id} has an invalid protocol`
+              );
+            }
+          } catch {
+            errors.push(
+              `Webhook node ${node.id} has an invalid URL`
+            );
+          }
+        }
+
+        break;
+      }
+
       default:
         // Unsupported types are already reported above.
         break;

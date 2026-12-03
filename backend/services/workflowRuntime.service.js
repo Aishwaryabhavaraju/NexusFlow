@@ -86,6 +86,18 @@ const startWorkflow = async (graphId) => {
         );
       },
 
+      onWebhookResult: (result) => {
+        console.log("Webhook Result:", result);
+
+        broadcast("webhook:result", result);
+
+        broadcastToWorkflow(
+          graphId,
+          "webhook:result",
+          result
+        );
+      },
+
       onData: (data) => {
         console.log(
           `Workflow ${graphId} processed telemetry:`,

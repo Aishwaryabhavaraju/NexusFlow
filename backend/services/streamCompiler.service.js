@@ -11,6 +11,10 @@ const {
   sendMockSMS
 } = require("./notification.service");
 
+const {
+  sendWebhook
+} = require("./webhook.service");
+
 class StreamCompiler {
   // Step 1: Parse, validate, sort and compile the graph
   compile(graph, options = {}) {
@@ -43,7 +47,9 @@ class StreamCompiler {
         workflowId: options.workflowId || null,
         sendAlert: options.sendAlert,
         sendSMS: options.sendSMS || sendMockSMS,
-        onSMSResult: options.onSMSResult
+        onSMSResult: options.onSMSResult,
+        sendWebhook: options.sendWebhook || sendWebhook,
+        onWebhookResult: options.onWebhookResult
       }
     );
 
