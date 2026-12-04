@@ -53,7 +53,7 @@ const startWorkflowController = async (req, res) => {
 // POST /api/rules/:graphId/stop
 // --------------------------------------------------
 
-const stopWorkflowController = (req, res) => {
+const stopWorkflowController = async (req, res) => {
   try {
     const { graphId } = req.params;
 
@@ -64,7 +64,7 @@ const stopWorkflowController = (req, res) => {
       });
     }
 
-    const result = stopWorkflow(graphId);
+    const result = await stopWorkflow(graphId);
 
     return res.status(200).json({
       success: true,

@@ -3,6 +3,8 @@ const http = require("http");
 const mongoose = require("mongoose");
 const app = require("../app");
 const Graph = require("../models/graph.model");
+const AlertHistory = require("../models/alertHistory.model");
+const WorkflowExecution = require("../models/workflowExecution.model");
 const { publishTelemetry } = require("../services/telemetryStream.service");
 
 console.log("\n==================================");
@@ -97,6 +99,40 @@ mockDb.set(disabledGraphId, {
 Graph.findById = async (id) => {
   const idStr = id ? id.toString() : "";
   return mockDb.get(idStr) || null;
+};
+
+// Mock AlertHistory and WorkflowExecution so runtime logging runs without live MongoDB
+const mockExecutions = new Map();
+WorkflowExecution.create = async (doc) => {
+  const record = { ...doc };
+  mockExecutions.set(record.executionId, record);
+  return record;
+};
+WorkflowExecution.findOne = async ({ executionId }) =>
+  mockExecutions.get(executionId) || null;
+WorkflowExecution.findOneAndUpdate = async ({ executionId }, update) => {
+  const existing = mockExecutions.get(executionId);
+  if (!existing) return null;
+  if (update.$set) Object.assign(existing, update.$set);
+  if (update.$inc) {
+    for (const [k, v] of Object.entries(update.$inc)) {
+      existing[k] = (existing[k] || 0) + v;
+    }
+  }
+  return existing;
+};
+
+const mockAlerts = new Map();
+AlertHistory.findOneAndUpdate = async ({ eventId }, update, opts) => {
+  let existing = mockAlerts.get(eventId);
+  if (!existing && opts?.upsert && update.$setOnInsert) {
+    existing = { ...update.$setOnInsert, notificationResults: [] };
+    mockAlerts.set(eventId, existing);
+  }
+  if (existing && update.$push?.notificationResults) {
+    existing.notificationResults.push(update.$push.notificationResults);
+  }
+  return existing || null;
 };
 
 // Helper function for HTTP requests

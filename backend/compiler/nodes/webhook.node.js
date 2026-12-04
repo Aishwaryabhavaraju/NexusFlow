@@ -1,3 +1,4 @@
+const { randomUUID } = require("crypto");
 const { tap } = require("rxjs/operators");
 
 const createWebhookNode = (node, context = {}) => {
@@ -24,6 +25,7 @@ const createWebhookNode = (node, context = {}) => {
     source$.pipe(
       tap((event) => {
         const alertData = {
+          eventId: randomUUID(),
           type: "WEBHOOK_TRIGGERED",
           workflowId: context.workflowId || null,
           nodeId: node.id,

@@ -4,12 +4,34 @@ const {
   broadcast,
   broadcastToWorkflow
 } = require("./socket.service");
+const {
+  startExecution,
+  updateExecution,
+  incrementExecutionCount,
+  finishExecution
+} = require("./executionLog.service");
+const {
+  saveAlert,
+  updateNotificationResult
+} = require("./alertHistory.service");
 
 // Stores workflow execution state and subscriptions.
 const workflowStates = new Map();
 
 // Stores currently active workflow subscriptions.
 const activeWorkflows = new Map();
+
+const logSafely = async (operation, description) => {
+  try {
+    return await operation();
+  } catch (error) {
+    console.error(
+      `${description}:`,
+      error.message
+    );
+    return null;
+  }
+};
 
 // --------------------------------------------------
 // START WORKFLOW
@@ -28,6 +50,7 @@ const startWorkflow = async (graphId) => {
 
   const executionRecord = {
     graphId,
+    executionId: null,
     status: "starting",
     subscription: null,
     startedAt: null,
@@ -37,6 +60,8 @@ const startWorkflow = async (graphId) => {
 
   // Reserve this workflow before querying MongoDB.
   workflowStates.set(graphId, executionRecord);
+
+  let executionId = null;
 
   try {
     // Retrieve saved workflow.
@@ -56,12 +81,44 @@ const startWorkflow = async (graphId) => {
         ? graph.toObject()
         : graph;
 
+    // Create persistent execution log after loading and validating the graph.
+    const execution = await logSafely(
+      () => startExecution(graphId, graphData.name),
+      "Execution start logging failed"
+    );
+
+    if (execution?.executionId) {
+      executionId = execution.executionId;
+      executionRecord.executionId = executionId;
+    }
+
     // Compile and subscribe to the workflow.
     const subscription = StreamCompiler.execute(graphData, {
       workflowId: graphId,
 
       sendAlert: (alert) => {
         console.log("Workflow Alert:", alert);
+
+        // Persist alert history.
+        logSafely(
+          async () => {
+            await saveAlert({
+              ...alert,
+              eventId: alert.eventId || alert.alertId,
+              workflowId: graphId,
+              processedValue:
+                alert.processedValue ?? alert.value
+            });
+
+            if (executionId) {
+              await incrementExecutionCount(
+                executionId,
+                "alertsGenerated"
+              );
+            }
+          },
+          "Alert history storage failed"
+        );
 
         // Broadcast to all connected clients.
         broadcast("alert:triggered", alert);
@@ -77,6 +134,29 @@ const startWorkflow = async (graphId) => {
       onSMSResult: (result) => {
         console.log("SMS Notification Result:", result);
 
+        logSafely(
+          async () => {
+            await updateNotificationResult(
+              result.alertId,
+              {
+                channel: "sms",
+                status: result.sms?.status || "failed",
+                destination: result.recipient,
+                error: result.sms?.error || null,
+                completedAt: new Date()
+              }
+            );
+
+            if (result.sms?.status === "sent" && executionId) {
+              await incrementExecutionCount(
+                executionId,
+                "notificationsSent"
+              );
+            }
+          },
+          "SMS result storage failed"
+        );
+
         broadcast("notification:sms", result);
 
         broadcastToWorkflow(
@@ -89,6 +169,47 @@ const startWorkflow = async (graphId) => {
       onWebhookResult: (result) => {
         console.log("Webhook Result:", result);
 
+        logSafely(
+          async () => {
+            const alertPayload = result.webhook?.payload || result;
+            const eventId = alertPayload?.eventId || result.eventId;
+
+            if (eventId) {
+              await saveAlert({
+                ...alertPayload,
+                eventId,
+                workflowId: graphId,
+                processedValue:
+                  alertPayload.processedValue ?? alertPayload.value
+              });
+
+              await updateNotificationResult(
+                eventId,
+                {
+                  channel: "webhook",
+                  status: result.webhook?.status || "failed",
+                  destination: result.webhook?.url,
+                  httpStatus: result.webhook?.httpStatus || null,
+                  responseMessage:
+                    result.webhook?.responseData
+                      ? JSON.stringify(result.webhook.responseData)
+                      : null,
+                  error: result.webhook?.error || null,
+                  completedAt: new Date()
+                }
+              );
+            }
+
+            if (result.webhook?.status === "success" && executionId) {
+              await incrementExecutionCount(
+                executionId,
+                "notificationsSent"
+              );
+            }
+          },
+          "Webhook result storage failed"
+        );
+
         broadcast("webhook:result", result);
 
         broadcastToWorkflow(
@@ -99,6 +220,16 @@ const startWorkflow = async (graphId) => {
       },
 
       onData: (data) => {
+        if (executionId) {
+          logSafely(
+            () => incrementExecutionCount(
+              executionId,
+              "telemetryProcessed"
+            ),
+            "Telemetry execution count update failed"
+          );
+        }
+
         console.log(
           `Workflow ${graphId} processed telemetry:`,
           data
@@ -110,6 +241,17 @@ const startWorkflow = async (graphId) => {
           `Workflow ${graphId} execution failed:`,
           error.message
         );
+
+        if (executionId) {
+          logSafely(
+            () => finishExecution(
+              executionId,
+              "failed",
+              error.message
+            ),
+            "Execution failure logging failed"
+          );
+        }
 
         if (workflowStates.get(graphId) === executionRecord) {
           executionRecord.status = "error";
@@ -137,6 +279,13 @@ const startWorkflow = async (graphId) => {
       },
 
       onComplete: () => {
+        if (executionId) {
+          logSafely(
+            () => finishExecution(executionId, "completed"),
+            "Execution completion logging failed"
+          );
+        }
+
         if (workflowStates.get(graphId) === executionRecord) {
           executionRecord.status = "stopped";
           executionRecord.stoppedAt = new Date();
@@ -154,13 +303,28 @@ const startWorkflow = async (graphId) => {
     if (subscription.closed) {
       executionRecord.status = "stopped";
       executionRecord.stoppedAt = new Date();
+
+      if (executionId) {
+        await logSafely(
+          () => finishExecution(executionId, "completed"),
+          "Execution completion logging failed"
+        );
+      }
     } else {
       executionRecord.status = "running";
       activeWorkflows.set(graphId, subscription);
 
+      if (executionId) {
+        await logSafely(
+          () => updateExecution(executionId, { status: "running" }),
+          "Execution running status update failed"
+        );
+      }
+
       const startedEvent = {
         type: "WORKFLOW_STARTED",
         graphId,
+        executionId,
         status: "running",
         startedAt: executionRecord.startedAt
       };
@@ -176,10 +340,22 @@ const startWorkflow = async (graphId) => {
 
     return {
       graphId,
+      executionId,
       status: executionRecord.status,
       startedAt: executionRecord.startedAt
     };
   } catch (error) {
+    if (executionId) {
+      await logSafely(
+        () => finishExecution(
+          executionId,
+          "failed",
+          error.message
+        ),
+        "Execution startup failure logging failed"
+      );
+    }
+
     if (workflowStates.get(graphId) === executionRecord) {
       executionRecord.status = "error";
       executionRecord.error = error.message;
@@ -204,7 +380,7 @@ const startWorkflow = async (graphId) => {
 // STOP WORKFLOW
 // --------------------------------------------------
 
-const stopWorkflow = (graphId) => {
+const stopWorkflow = async (graphId) => {
   const subscription = activeWorkflows.get(graphId);
 
   if (!subscription) {
@@ -224,9 +400,20 @@ const stopWorkflow = (graphId) => {
     executionRecord.subscription = null;
   }
 
+  if (executionRecord?.executionId) {
+    await logSafely(
+      () => finishExecution(
+        executionRecord.executionId,
+        "stopped"
+      ),
+      "Execution stop logging failed"
+    );
+  }
+
   const stoppedEvent = {
     type: "WORKFLOW_STOPPED",
     graphId,
+    executionId: executionRecord?.executionId || null,
     status: "stopped",
     stoppedAt: executionRecord?.stoppedAt || new Date()
   };
@@ -241,6 +428,7 @@ const stopWorkflow = (graphId) => {
 
   return {
     graphId,
+    executionId: executionRecord?.executionId || null,
     status: "stopped",
     stoppedAt: executionRecord?.stoppedAt || new Date()
   };
@@ -263,6 +451,7 @@ const getWorkflowStatus = (graphId) => {
 
   return {
     graphId,
+    executionId: executionRecord.executionId || null,
     status: executionRecord.status,
     isActive: executionRecord.status === "running",
     startedAt: executionRecord.startedAt,

@@ -8,6 +8,7 @@ require("dotenv").config({ path: path.resolve(__dirname, ".env") });
 const graphRoutes = require("./routes/graph.routes");
 const telemetryRoutes = require("./routes/telemetry.routes");
 const ruleRoutes = require("./routes/rule.routes");
+const historyRoutes = require("./routes/history.routes");
 const errorHandler = require("./middleware/error.middleware");
 
 const app = express();
@@ -32,6 +33,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/graphs", graphRoutes);
 app.use("/api/telemetry", telemetryRoutes);
 app.use("/api/rules", ruleRoutes);
+app.use("/api/history", historyRoutes);
 
 // Invalid route
 app.use((req, res) => {

@@ -33,7 +33,7 @@ const sendWebhook = async (webhookConfig, alertData) => {
   const triggeredAt = new Date().toISOString();
 
   const payload = {
-    eventId: randomUUID(),
+    eventId: alertData?.eventId || randomUUID(),
     eventType: "NEXUSFLOW_ALERT",
     webhookId,
     ...alertData,
@@ -79,6 +79,7 @@ const sendWebhook = async (webhookConfig, alertData) => {
       status: "failed",
       httpStatus: error.response?.status || null,
       error: error.message,
+      payload,
       triggeredAt,
       completedAt: new Date().toISOString()
     };
