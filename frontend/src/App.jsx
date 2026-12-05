@@ -16,6 +16,7 @@ import Chat from './pages/Chat';
 
 import Login from './pages/Login';
 import Register from './pages/Register';
+import { ActivityProvider } from './context/ActivityContext';
 
 function AppShell({ user, onLogout }) {
   const [page, setPage] = useState('dashboard');
@@ -214,7 +215,8 @@ export default function App() {
   }
 
   return (
-    <ThemeProvider>
+  <ThemeProvider>
+    <ActivityProvider>
       <AlertProvider>
         <DeviceProvider>
           <AppShell
@@ -223,6 +225,7 @@ export default function App() {
           />
         </DeviceProvider>
       </AlertProvider>
-    </ThemeProvider>
-  );
+    </ActivityProvider>
+  </ThemeProvider>
+);
 }

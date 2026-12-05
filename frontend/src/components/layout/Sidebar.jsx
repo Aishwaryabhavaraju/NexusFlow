@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {
   Activity,
   History,
+  ClipboardList,
   MessageCircle,
   Bell,
   ChevronLeft,
@@ -23,6 +24,7 @@ import { useTheme } from '../../context/ThemeContext';
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: Activity },
   { id: 'history', label: 'Alert History', icon: History },
+  { id: 'activity', label: 'Activity Log', icon: ClipboardList },
   { id: 'notifications', label: 'Notification Center', icon: Bell },
   { id: 'chat', label: 'Team Chat', icon: MessageCircle },
 ];
