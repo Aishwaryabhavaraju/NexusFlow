@@ -1,4 +1,5 @@
 let io = null;
+const warnedEvents = new Set();
 
 // Initialize Socket.IO server instance.
 const initializeSocket = (socketServer) => {
@@ -58,7 +59,10 @@ const initializeSocket = (socketServer) => {
 // Broadcast to every connected client.
 const broadcast = (event, data) => {
   if (!io) {
-    console.warn(`Socket.IO not initialized: ${event}`);
+    if (!warnedEvents.has(event)) {
+      warnedEvents.add(event);
+      console.warn(`Socket.IO not initialized: ${event}`);
+    }
     return;
   }
 
@@ -68,7 +72,10 @@ const broadcast = (event, data) => {
 // Broadcast to clients in a particular workflow room.
 const broadcastToWorkflow = (graphId, event, data) => {
   if (!io) {
-    console.warn(`Socket.IO not initialized: ${event}`);
+    if (!warnedEvents.has(event)) {
+      warnedEvents.add(event);
+      console.warn(`Socket.IO not initialized: ${event}`);
+    }
     return;
   }
 

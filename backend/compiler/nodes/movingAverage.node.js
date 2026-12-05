@@ -1,44 +1,50 @@
 const { scan, map } = require("rxjs/operators");
 
 const createMovingAverage = (node) => {
-  const { windowSize } = node.data || {};
+  const windowSize = Number(node.data?.windowSize);
 
   if (
     !Number.isInteger(windowSize) ||
     windowSize < 1 ||
     windowSize > 10000
   ) {
-    throw new Error(
-      "Moving Average windowSize must be between 1 and 10000"
-    );
+    throw new Error("Invalid moving average window size");
   }
 
   return (source$) =>
     source$.pipe(
       scan(
         (state, event) => {
-          const value = event.value;
+          const value = Number(event.value);
 
-          if (typeof value !== "number" || !Number.isFinite(value)) {
-            throw new Error("Moving Average received an invalid value");
+          if (!Number.isFinite(value)) {
+            throw new Error("Invalid telemetry value");
           }
 
-          if (state.count < windowSize) {
-            state.buffer[state.index] = value;
-            state.sum += value;
-            state.count++;
-          } else {
+          // Remove the oldest value when the buffer is full.
+          if (state.count === windowSize) {
             state.sum -= state.buffer[state.index];
-            state.buffer[state.index] = value;
-            state.sum += value;
+          } else {
+            state.count++;
           }
+
+          // Insert the new value.
+          state.buffer[state.index] = value;
+          state.sum += value;
 
           state.index = (state.index + 1) % windowSize;
 
+          const average = state.sum / state.count;
+
           return {
             ...state,
-            latestEvent: event,
-            average: state.sum / state.count
+            event: {
+              ...event,
+              rawValue: value,
+              value: average,
+              windowSize,
+              samplesInWindow: state.count
+            }
           };
         },
         {
@@ -46,16 +52,10 @@ const createMovingAverage = (node) => {
           index: 0,
           count: 0,
           sum: 0,
-          average: 0,
-          latestEvent: null
+          event: null
         }
       ),
-      map((state) => ({
-        ...state.latestEvent,
-        rawValue: state.latestEvent.value,
-        value: state.average,
-        windowSize: state.count
-      }))
+      map((state) => state.event)
     );
 };
 

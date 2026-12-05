@@ -1,121 +1,151 @@
 const { Subject } = require("rxjs");
 const { map, tap } = require("rxjs/operators");
 const { broadcast } = require("./socket.service");
+const AppError = require("../utils/AppError");
 
-// Shared Subject receives telemetry events
+// Shared telemetry stream.
 const telemetrySubject = new Subject();
 
-// Expose the Subject as a read-only Observable
-const telemetryStream$ = telemetrySubject.asObservable();
+const telemetryStream$ =
+  telemetrySubject.asObservable();
 
-// Publish one or more normalized telemetry events
-const publishTelemetry = (input) => {
-  if (!input || typeof input !== "object") {
-    throw new Error("Invalid telemetry input");
+// Validate a telemetry event.
+const validateTelemetry = (event) => {
+  if (!event || typeof event !== "object") {
+    throw new AppError("Telemetry event must be an object", 400);
   }
-
-  const { deviceId } = input;
 
   if (
-    typeof deviceId !== "string" ||
-    !deviceId.trim()
+    typeof event.deviceId !== "string" ||
+    !event.deviceId.trim()
   ) {
-    throw new Error("Valid deviceId is required");
+    throw new AppError("Valid deviceId is required", 400);
   }
 
-  const timestamp = input.timestamp
-    ? new Date(input.timestamp)
+  if (
+    typeof event.metric !== "string" ||
+    !event.metric.trim()
+  ) {
+    throw new AppError("Valid metric is required", 400);
+  }
+
+  if (
+    typeof event.value !== "number" ||
+    !Number.isFinite(event.value)
+  ) {
+    throw new AppError("Telemetry value must be finite", 400);
+  }
+
+  const timestamp = event.timestamp
+    ? new Date(event.timestamp)
     : new Date();
 
   if (Number.isNaN(timestamp.getTime())) {
-    throw new Error("Invalid telemetry timestamp");
+    throw new AppError("Invalid telemetry timestamp", 400);
   }
 
-  const events = [];
+  return {
+    deviceId: event.deviceId.trim(),
+    metric: event.metric.trim(),
+    value: event.value,
+    timestamp
+  };
+};
 
-  // Format 1: Single metric reading
-  if (typeof input.metric === "string") {
-    if (
-      typeof input.value !== "number" ||
-      !Number.isFinite(input.value)
-    ) {
-      throw new Error("Telemetry value must be a finite number");
-    }
-
-    events.push({
-      deviceId: deviceId.trim(),
-      metric: input.metric.trim(),
-      value: input.value,
-      timestamp
-    });
-  }
-
-  // Format 2: Multiple measurements
-  else if (
+// Publish one telemetry event (or expand measurements map if supplied).
+const publishTelemetry = (input) => {
+  if (
+    input &&
+    typeof input === "object" &&
     input.measurements &&
     typeof input.measurements === "object" &&
-    !Array.isArray(input.measurements)
+    !Array.isArray(input.measurements) &&
+    typeof input.metric !== "string"
   ) {
+    const events = [];
+
     for (const [metric, value] of Object.entries(input.measurements)) {
       if (!metric.trim()) continue;
+      if (typeof value !== "number" || !Number.isFinite(value)) continue;
 
-      if (
-        typeof value !== "number" ||
-        !Number.isFinite(value)
-      ) {
-        continue;
-      }
-
-      events.push({
-        deviceId: deviceId.trim(),
-        metric,
-        value,
-        timestamp
-      });
+      events.push(
+        validateTelemetry({
+          deviceId: input.deviceId,
+          metric,
+          value,
+          timestamp: input.timestamp
+        })
+      );
     }
 
     if (events.length === 0) {
-      throw new Error("No valid telemetry measurements provided");
+      throw new AppError("No valid telemetry measurements provided", 400);
     }
-  } else {
-    throw new Error("Provide metric/value or measurements");
+
+    for (const event of events) {
+      telemetrySubject.next(event);
+      broadcast("telemetry:update", {
+        ...event,
+        receivedAt: new Date()
+      });
+    }
+
+    return events;
   }
 
-  // Broadcast every normalized event
-  events.forEach((event) => {
-    // Publish to active RxJS workflow subscriptions.
-    telemetrySubject.next(event);
+  const event = validateTelemetry(input);
 
-    // Broadcast live telemetry to connected clients.
-    broadcast("telemetry:update", {
-      deviceId: event.deviceId,
-      metric: event.metric,
-      value: event.value,
-      timestamp: event.timestamp,
-      receivedAt: new Date()
-    });
+  telemetrySubject.next(event);
+
+  broadcast("telemetry:update", {
+    ...event,
+    receivedAt: new Date()
+  });
+
+  return event;
+};
+
+// Publish multiple telemetry events.
+const publishTelemetryBatch = (inputs) => {
+  if (!Array.isArray(inputs) || inputs.length === 0) {
+    throw new AppError("Telemetry batch must not be empty", 400);
+  }
+
+  const events = inputs.map(validateTelemetry);
+
+  // Validate the entire batch before publishing.
+  for (const event of events) {
+    telemetrySubject.next(event);
+  }
+
+  // Broadcast one batch instead of many individual messages.
+  broadcast("telemetry:batch", {
+    count: events.length,
+    events,
+    receivedAt: new Date()
   });
 
   return events;
 };
 
-// Process telemetry events
+// Processed stream retained for streamProcessor compatibility.
 const processedTelemetry$ = telemetryStream$.pipe(
-  map(event => ({
+  map((event) => ({
     ...event,
     measurements: {
       [event.metric]: event.value
     }
   })),
-
-  tap(event => {
+  tap((event) => {
     console.log("Telemetry published:", event);
   })
 );
 
 module.exports = {
-  publishTelemetry,
-  telemetrySubject,
   telemetryStream$,
-  processedTelemetry$
+  processedTelemetry$,
+  telemetrySubject,
+  publishTelemetry,
+  publishTelemetryBatch,
+  validateTelemetry
 };

@@ -7,9 +7,13 @@ const {
 const {
   startExecution,
   updateExecution,
-  incrementExecutionCount,
   finishExecution
 } = require("./executionLog.service");
+const {
+  recordMetric,
+  flushMetrics,
+  removeMetrics
+} = require("./executionMetrics.service");
 const {
   saveAlert,
   updateNotificationResult
@@ -99,6 +103,10 @@ const startWorkflow = async (graphId) => {
       sendAlert: (alert) => {
         console.log("Workflow Alert:", alert);
 
+        if (executionId) {
+          recordMetric(executionId, "alertsGenerated");
+        }
+
         // Persist alert history.
         logSafely(
           async () => {
@@ -109,13 +117,6 @@ const startWorkflow = async (graphId) => {
               processedValue:
                 alert.processedValue ?? alert.value
             });
-
-            if (executionId) {
-              await incrementExecutionCount(
-                executionId,
-                "alertsGenerated"
-              );
-            }
           },
           "Alert history storage failed"
         );
@@ -134,6 +135,10 @@ const startWorkflow = async (graphId) => {
       onSMSResult: (result) => {
         console.log("SMS Notification Result:", result);
 
+        if (result.sms?.status === "sent" && executionId) {
+          recordMetric(executionId, "notificationsSent");
+        }
+
         logSafely(
           async () => {
             await updateNotificationResult(
@@ -146,13 +151,6 @@ const startWorkflow = async (graphId) => {
                 completedAt: new Date()
               }
             );
-
-            if (result.sms?.status === "sent" && executionId) {
-              await incrementExecutionCount(
-                executionId,
-                "notificationsSent"
-              );
-            }
           },
           "SMS result storage failed"
         );
@@ -168,6 +166,10 @@ const startWorkflow = async (graphId) => {
 
       onWebhookResult: (result) => {
         console.log("Webhook Result:", result);
+
+        if (result.webhook?.status === "success" && executionId) {
+          recordMetric(executionId, "notificationsSent");
+        }
 
         logSafely(
           async () => {
@@ -199,13 +201,6 @@ const startWorkflow = async (graphId) => {
                 }
               );
             }
-
-            if (result.webhook?.status === "success" && executionId) {
-              await incrementExecutionCount(
-                executionId,
-                "notificationsSent"
-              );
-            }
           },
           "Webhook result storage failed"
         );
@@ -219,21 +214,10 @@ const startWorkflow = async (graphId) => {
         );
       },
 
-      onData: (data) => {
+      onData: () => {
         if (executionId) {
-          logSafely(
-            () => incrementExecutionCount(
-              executionId,
-              "telemetryProcessed"
-            ),
-            "Telemetry execution count update failed"
-          );
+          recordMetric(executionId, "telemetryProcessed");
         }
-
-        console.log(
-          `Workflow ${graphId} processed telemetry:`,
-          data
-        );
       },
 
       onError: (error) => {
@@ -244,11 +228,15 @@ const startWorkflow = async (graphId) => {
 
         if (executionId) {
           logSafely(
-            () => finishExecution(
-              executionId,
-              "failed",
-              error.message
-            ),
+            async () => {
+              await flushMetrics(executionId);
+              await finishExecution(
+                executionId,
+                "failed",
+                error.message
+              );
+              removeMetrics(executionId);
+            },
             "Execution failure logging failed"
           );
         }
@@ -281,7 +269,11 @@ const startWorkflow = async (graphId) => {
       onComplete: () => {
         if (executionId) {
           logSafely(
-            () => finishExecution(executionId, "completed"),
+            async () => {
+              await flushMetrics(executionId);
+              await finishExecution(executionId, "completed");
+              removeMetrics(executionId);
+            },
             "Execution completion logging failed"
           );
         }
@@ -306,7 +298,11 @@ const startWorkflow = async (graphId) => {
 
       if (executionId) {
         await logSafely(
-          () => finishExecution(executionId, "completed"),
+          async () => {
+            await flushMetrics(executionId);
+            await finishExecution(executionId, "completed");
+            removeMetrics(executionId);
+          },
           "Execution completion logging failed"
         );
       }
@@ -347,11 +343,15 @@ const startWorkflow = async (graphId) => {
   } catch (error) {
     if (executionId) {
       await logSafely(
-        () => finishExecution(
-          executionId,
-          "failed",
-          error.message
-        ),
+        async () => {
+          await flushMetrics(executionId);
+          await finishExecution(
+            executionId,
+            "failed",
+            error.message
+          );
+          removeMetrics(executionId);
+        },
         "Execution startup failure logging failed"
       );
     }
@@ -402,10 +402,14 @@ const stopWorkflow = async (graphId) => {
 
   if (executionRecord?.executionId) {
     await logSafely(
-      () => finishExecution(
-        executionRecord.executionId,
-        "stopped"
-      ),
+      async () => {
+        await flushMetrics(executionRecord.executionId);
+        await finishExecution(
+          executionRecord.executionId,
+          "stopped"
+        );
+        removeMetrics(executionRecord.executionId);
+      },
       "Execution stop logging failed"
     );
   }

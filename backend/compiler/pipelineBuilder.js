@@ -1,35 +1,67 @@
 const nodeRegistry = require("./nodeRegistry");
 
-const buildPipeline = (parsedGraph, sortedNodes, context = {}) => {
+const buildPipeline = (
+  parsedGraph,
+  sortedNodes,
+  context = {}
+) => {
   if (!Array.isArray(sortedNodes) || sortedNodes.length === 0) {
     throw new Error("No nodes available to build pipeline");
+  }
+
+  const hasEdges =
+    parsedGraph &&
+    Array.isArray(parsedGraph.edges) &&
+    parsedGraph.edges.length > 0;
+
+  const incomingNodeMap = new Map();
+
+  // Build predecessor lookup once when graph edges are provided.
+  if (hasEdges) {
+    for (const edge of parsedGraph.edges) {
+      incomingNodeMap.set(edge.target, edge.source);
+    }
   }
 
   let pipeline$ = null;
 
   for (const node of sortedNodes) {
-    const nodeHandler = nodeRegistry[node.type];
+    const handler = nodeRegistry[node.type];
 
-    if (!nodeHandler) {
-      throw new Error(`Unsupported node type: ${node.type}`);
+    if (!handler) {
+      throw new Error(
+        `Unsupported node type: ${node.type}`
+      );
     }
 
     if (node.type === "sensor") {
       if (pipeline$ !== null) {
-        throw new Error("Multiple sensor nodes are not supported");
+        throw new Error(
+          "Multiple sensor sources are not supported"
+        );
       }
 
-      pipeline$ = nodeHandler(node, context);
+      pipeline$ = handler(node, context);
       continue;
     }
 
     if (!pipeline$) {
       throw new Error(
-        `Sensor source must appear before node: ${node.id}`
+        `No source stream available for node ${node.id}`
       );
     }
 
-    const operator = nodeHandler(node, context);
+    if (hasEdges) {
+      const previousNodeId = incomingNodeMap.get(node.id);
+
+      if (!previousNodeId) {
+        throw new Error(
+          `Missing predecessor for node ${node.id}`
+        );
+      }
+    }
+
+    const operator = handler(node, context);
 
     if (typeof operator !== "function") {
       throw new Error(
@@ -41,7 +73,7 @@ const buildPipeline = (parsedGraph, sortedNodes, context = {}) => {
   }
 
   if (!pipeline$) {
-    throw new Error("Unable to create pipeline: Sensor source missing");
+    throw new Error("Graph does not contain a sensor source");
   }
 
   return pipeline$;
