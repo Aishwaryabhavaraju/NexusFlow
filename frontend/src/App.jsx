@@ -17,6 +17,7 @@ import Chat from './pages/Chat';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import { ActivityProvider } from './context/ActivityContext';
+import ActivityLog from './pages/ActivityLog';
 
 function AppShell({ user, onLogout }) {
   const [page, setPage] = useState('dashboard');
@@ -84,6 +85,11 @@ function AppShell({ user, onLogout }) {
           {/* Notification Center */}
           {page === 'notifications' && (
             <Notifications />
+          )}
+          
+          {/* Activity Log */}
+          {page === 'activity' && (
+            <ActivityLog />
           )}
 
           {/* Team Chat */}
