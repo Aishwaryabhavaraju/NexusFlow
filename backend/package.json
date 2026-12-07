@@ -21,6 +21,7 @@
     "test:webhook": "node scripts/test-webhook.js",
     "test:history": "node scripts/test-history-apis.js",
     "test:performance": "node scripts/test-performance.js",
+    "test:load": "node scripts/load-test.js",
     "test:pipeline": "node scripts/test-pipeline-builder.js",
     "test:core-nodes": "node scripts/test-core-nodes.js",
     "test:live-telemetry": "node scripts/test-live-telemetry.js",
