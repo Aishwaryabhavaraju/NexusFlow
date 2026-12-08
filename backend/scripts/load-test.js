@@ -4,7 +4,9 @@ require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 const BASE_URL =
   process.env.LOAD_TEST_URL || "http://localhost:5000";
 
-const ENDPOINT = `${BASE_URL}/api/telemetry/bulk`;
+const ENDPOINT = BASE_URL.endsWith("/api/telemetry/bulk")
+  ? BASE_URL
+  : `${BASE_URL.replace(/\/+$/, "")}/api/telemetry/bulk`;
 
 const DURATION_SECONDS = Number(
   process.env.LOAD_DURATION || 30

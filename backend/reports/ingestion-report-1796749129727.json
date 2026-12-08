@@ -1,0 +1,125 @@
+{
+  "project": "NexusFlow",
+  "test": "Telemetry Ingestion Load Test",
+  "generatedAt": "2026-12-08T16:58:49.725Z",
+  "configuration": {
+    "durationSeconds": 30,
+    "concurrency": 20,
+    "batchSize": 100,
+    "requestTimeoutMs": 15000,
+    "targetEventsPerSecond": 5000
+  },
+  "results": {
+    "elapsedSeconds": 31.6,
+    "attemptedEvents": 4100,
+    "successfulEvents": 100,
+    "failedEvents": 4000,
+    "successfulRequests": 1,
+    "failedRequests": 40,
+    "httpErrors": 0,
+    "timeoutErrors": 40,
+    "networkErrors": 0,
+    "throughputEventsPerSecond": 3.16,
+    "targetAchievementPercent": 0.06,
+    "targetAchieved": false,
+    "errorRatePercent": 97.56,
+    "latency": {
+      "minMs": 1548.8,
+      "maxMs": 15193.1,
+      "averageMs": 14727.6,
+      "p50Ms": 15015.38,
+      "p95Ms": 15172.63,
+      "p99Ms": 15193.1
+    }
+  },
+  "storage": {
+    "before": {
+      "collection": "telemetries",
+      "documentCount": 21,
+      "logicalDataSizeBytes": 2053,
+      "storageSizeBytes": 32768,
+      "indexSizeBytes": 258048,
+      "databaseDataSizeBytes": 3822,
+      "databaseStorageSizeBytes": 122880,
+      "databaseIndexSizeBytes": 434176
+    },
+    "after": {
+      "collection": "telemetries",
+      "documentCount": 521,
+      "logicalDataSizeBytes": 4490,
+      "storageSizeBytes": 36864,
+      "indexSizeBytes": 258048,
+      "databaseDataSizeBytes": 6259,
+      "databaseStorageSizeBytes": 126976,
+      "databaseIndexSizeBytes": 434176
+    },
+    "delta": {
+      "documentCount": 500,
+      "logicalDataSizeBytes": 2437,
+      "storageSizeBytes": 4096,
+      "indexSizeBytes": 0
+    }
+  },
+  "errorSamples": [
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "message": "The operation was aborted due to timeout"
+    }
+  ]
+}
