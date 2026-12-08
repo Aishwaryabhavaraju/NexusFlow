@@ -1,0 +1,64 @@
+{
+  "project": "NexusFlow",
+  "test": "Telemetry Ingestion Load Test",
+  "generatedAt": "2026-12-08T17:03:27.698Z",
+  "configuration": {
+    "durationSeconds": 10,
+    "concurrency": 50,
+    "batchSize": 250,
+    "requestTimeoutMs": 15000,
+    "targetEventsPerSecond": 5000
+  },
+  "results": {
+    "elapsedSeconds": 10.39,
+    "attemptedEvents": 212500,
+    "successfulEvents": 212500,
+    "failedEvents": 0,
+    "successfulRequests": 850,
+    "failedRequests": 0,
+    "httpErrors": 0,
+    "timeoutErrors": 0,
+    "networkErrors": 0,
+    "throughputEventsPerSecond": 20444.52,
+    "targetAchievementPercent": 408.89,
+    "targetAchieved": true,
+    "errorRatePercent": 0,
+    "latency": {
+      "minMs": 402.38,
+      "maxMs": 832.26,
+      "averageMs": 598.25,
+      "p50Ms": 591.93,
+      "p95Ms": 645.26,
+      "p99Ms": 659.02
+    }
+  },
+  "storage": {
+    "before": {
+      "collection": "telemetries",
+      "documentCount": 458621,
+      "logicalDataSizeBytes": 1856132,
+      "storageSizeBytes": 1495040,
+      "indexSizeBytes": 266240,
+      "databaseDataSizeBytes": 1857901,
+      "databaseStorageSizeBytes": 1585152,
+      "databaseIndexSizeBytes": 442368
+    },
+    "after": {
+      "collection": "telemetries",
+      "documentCount": 671121,
+      "logicalDataSizeBytes": 2611832,
+      "storageSizeBytes": 1495040,
+      "indexSizeBytes": 266240,
+      "databaseDataSizeBytes": 2613601,
+      "databaseStorageSizeBytes": 1585152,
+      "databaseIndexSizeBytes": 442368
+    },
+    "delta": {
+      "documentCount": 212500,
+      "logicalDataSizeBytes": 755700,
+      "storageSizeBytes": 0,
+      "indexSizeBytes": 0
+    }
+  },
+  "errorSamples": []
+}
