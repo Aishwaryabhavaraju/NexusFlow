@@ -27,8 +27,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%);
+  gap: 12px;
+  padding: 9px 16px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.16) 0%, rgba(99, 102, 241, 0.16) 100%);
   border-bottom: 1px solid rgba(56, 189, 248, 0.3);
   color: var(--accent-cyan);
   font-size: 0.8125rem;
@@ -37,11 +38,38 @@
   z-index: 15;
 }
 
+.nf-sim-banner--success {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.16) 0%, rgba(56, 189, 248, 0.12) 100%);
+  border-bottom-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
+.nf-sim-banner--error {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.18) 0%, rgba(217, 119, 6, 0.12) 100%);
+  border-bottom-color: rgba(244, 63, 94, 0.4);
+  color: #fda4af;
+}
+
+.nf-sim-banner__content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nf-sim-banner__content svg {
+  flex-shrink: 0;
+}
+
 .nf-sim-banner__close {
-  color: var(--accent-cyan);
+  color: inherit;
   font-size: 1.2rem;
   line-height: 1;
   padding: 0 4px;
+  opacity: 0.8;
+}
+
+.nf-sim-banner__close:hover {
+  opacity: 1;
 }
 
 .nf-json-viewer {

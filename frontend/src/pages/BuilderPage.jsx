@@ -1,5 +1,14 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Layers, Sliders, Copy, Check, Download } from 'lucide-react';
+import {
+  Layers,
+  Sliders,
+  Copy,
+  Check,
+  Download,
+  AlertCircle,
+  CheckCircle2,
+  Info
+} from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar.jsx';
 import NodeLibrary from '../components/nodeLibrary/NodeLibrary.jsx';
 import PropertiesPanel from '../components/properties/PropertiesPanel.jsx';
@@ -191,6 +200,29 @@ export default function BuilderPage({
     URL.revokeObjectURL(url);
   };
 
+  const getSimBannerVariant = (message) => {
+    if (!message) return 'info';
+    if (
+      message.startsWith('[BLOCKED]') ||
+      message.startsWith('[ERROR]') ||
+      message.startsWith('[COMPILER REJECTED]') ||
+      message.startsWith('[SUBMISSION ERROR]')
+    ) {
+      return 'error';
+    }
+    if (
+      message.startsWith('[SAVED') ||
+      message.startsWith('[COMPILER SUCCESS]') ||
+      message.startsWith('[SIMULATION ACTIVE]') ||
+      message.startsWith('[LOADED]')
+    ) {
+      return 'success';
+    }
+    return 'info';
+  };
+
+  const bannerVariant = getSimBannerVariant(simMessage);
+
   return (
     <div className="nf-builder-page">
       {/* Topology Validation Alert Panel */}
@@ -200,11 +232,26 @@ export default function BuilderPage({
         onSelectNode={(nodeId) => setSelectedNodeId(nodeId)}
       />
 
-      {/* Simulation Feedback Banner */}
+      {/* Simulation / Save Feedback Banner */}
       {simMessage && (
-        <div className="nf-sim-banner">
-          <span>{simMessage}</span>
-          <button className="nf-sim-banner__close" onClick={() => setSimMessage(null)}>×</button>
+        <div className={`nf-sim-banner nf-sim-banner--${bannerVariant}`} role="status">
+          <div className="nf-sim-banner__content">
+            {bannerVariant === 'error' ? (
+              <AlertCircle size={16} />
+            ) : bannerVariant === 'success' ? (
+              <CheckCircle2 size={16} />
+            ) : (
+              <Info size={16} />
+            )}
+            <span>{simMessage}</span>
+          </div>
+          <button
+            className="nf-sim-banner__close"
+            onClick={() => setSimMessage(null)}
+            aria-label="Dismiss notification"
+          >
+            ×
+          </button>
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Cpu,
   GitBranch,
@@ -10,10 +10,15 @@ import {
   Play,
   Save,
   CheckCircle2,
-  Loader2
+  Loader2,
+  LogOut,
+  LogIn,
+  UserCheck,
+  User
 } from 'lucide-react';
 import Button from '../common/Button.jsx';
 import Badge from '../common/Badge.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import './Header.css';
 
 export default function Header({
@@ -29,7 +34,15 @@ export default function Header({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isGuest, logout } = useAuth();
   const isBuilder = location.pathname === '/' || location.pathname === '/builder';
+
+  const handleAuthAction = () => {
+    setMobileMenuOpen(false);
+    logout();
+    navigate('/login');
+  };
 
   return (
     <header className="nf-header">
@@ -142,6 +155,33 @@ export default function Header({
           </div>
         )}
 
+        {user && (
+          <div className="nf-header__user-bar">
+            <div
+              className={`nf-user-pill ${isGuest ? 'nf-user-pill--guest' : ''}`}
+              title={`${user.name} (${user.role})`}
+            >
+              {isGuest ? <UserCheck size={14} /> : <User size={14} />}
+              <span className="nf-user-pill__name">
+                {isGuest ? 'Guest' : user.name.split(' ')[0]}
+              </span>
+              {isGuest && <Badge variant="amber" size="sm">Bypass</Badge>}
+            </div>
+
+            <button
+              type="button"
+              className="nf-auth-action-btn"
+              onClick={handleAuthAction}
+              title={isGuest ? 'Sign in with an operator account' : 'Sign out'}
+            >
+              {isGuest ? <LogIn size={15} /> : <LogOut size={15} />}
+              <span className="nf-auth-action-label">
+                {isGuest ? 'Sign In' : 'Logout'}
+              </span>
+            </button>
+          </div>
+        )}
+
         <button
           className="nf-mobile-toggle"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -179,6 +219,31 @@ export default function Header({
               <FileCode size={16} />
               <span>Templates</span>
             </NavLink>
+
+            {isBuilder && (
+              <div className="nf-mobile-actions">
+                <Button variant="secondary" size="sm" icon={CheckCircle2} onClick={() => { setMobileMenuOpen(false); onValidate?.(); }}>
+                  Validate
+                </Button>
+                <Button variant="secondary" size="sm" icon={FileCode} onClick={() => { setMobileMenuOpen(false); onExportJson?.(); }}>
+                  Show JSON
+                </Button>
+                <Button variant="secondary" size="sm" icon={Save} onClick={() => { setMobileMenuOpen(false); onSave?.(); }}>
+                  Save
+                </Button>
+              </div>
+            )}
+
+            {user && (
+              <button
+                type="button"
+                className="nf-mobile-link nf-mobile-logout"
+                onClick={handleAuthAction}
+              >
+                {isGuest ? <LogIn size={16} /> : <LogOut size={16} />}
+                <span>{isGuest ? 'Sign In (Exit Guest Mode)' : `Sign Out (${user.name})`}</span>
+              </button>
+            )}
           </div>
         </div>
       )}

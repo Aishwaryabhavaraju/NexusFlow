@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Flame, Activity, Zap, ShieldAlert } from 'lucide-react';
 import Button from '../components/common/Button.jsx';
 import Badge from '../components/common/Badge.jsx';
+import { PIPELINE_PRESETS } from '../utils/pipelinePresets.js';
 import './TemplatesPage.css';
 
 const pipelineTemplates = [
@@ -12,7 +13,8 @@ const pipelineTemplates = [
     icon: Zap,
     difficulty: 'Production Ready',
     nodes: 5,
-    description: 'Monitors turbine shaft RPM & vibration accelerometers, applies 10-sample moving average, checks > 2200 RPM threshold, and triggers floor technician SMS plus emergency audit event.',
+    description:
+      'Monitors turbine shaft RPM & vibration accelerometers, applies 10-sample moving average, checks > 2200 RPM threshold, and triggers floor technician SMS plus emergency audit event.',
     category: 'Rotating Machinery'
   },
   {
@@ -21,7 +23,8 @@ const pipelineTemplates = [
     icon: Flame,
     difficulty: 'Critical Safety',
     nodes: 4,
-    description: 'Reads thermocouple probes inside coolant circuit, tracks peak temperature envelopes, triggers when temp > 95°C, and sends immediate alert to on-duty engineering email.',
+    description:
+      'Reads thermocouple probes inside coolant circuit, tracks peak temperature envelopes, triggers when temp > 95°C, and sends immediate alert to on-duty engineering email.',
     category: 'Thermodynamics'
   },
   {
@@ -30,7 +33,8 @@ const pipelineTemplates = [
     icon: Activity,
     difficulty: 'High Speed',
     nodes: 4,
-    description: 'Monitors hydraulic line pressure transmitter, applies deadband jitter suppression, trips on sudden pressure drop < 30 bar, and posts SCADA REST webhook.',
+    description:
+      'Monitors hydraulic line pressure transmitter, applies deadband jitter suppression, trips on sudden pressure drop < 30 bar, and posts SCADA REST webhook.',
     category: 'Fluid Dynamics'
   },
   {
@@ -39,13 +43,22 @@ const pipelineTemplates = [
     icon: ShieldAlert,
     difficulty: 'Advanced Analytics',
     nodes: 6,
-    description: 'Multi-sensor fusion pipeline combining vibration RMS and casing temperature, evaluating dual logic gate (AND), and recording periodic time-series metrics.',
+    description:
+      'Multi-sensor fusion pipeline combining vibration RMS and casing temperature, evaluating dual logic gate (AND), and recording periodic time-series metrics.',
     category: 'Predictive Maintenance'
   }
 ];
 
-export default function TemplatesPage() {
+export default function TemplatesPage({ onLoadTemplate }) {
   const navigate = useNavigate();
+
+  const handleSelectTemplate = (templateId) => {
+    const preset = PIPELINE_PRESETS[templateId];
+    if (preset && onLoadTemplate) {
+      onLoadTemplate(preset);
+    }
+    navigate('/');
+  };
 
   return (
     <div className="nf-templates-page">
@@ -53,7 +66,7 @@ export default function TemplatesPage() {
         <div>
           <h1 className="nf-page-title">Industrial IoT Pipeline Templates</h1>
           <p className="nf-page-subtitle">
-            Pre-engineered stream processing topologies for power plants, oil & gas, and industrial manufacturing.
+            Pre-engineered stream processing topologies for power plants, oil &amp; gas, and industrial manufacturing.
           </p>
         </div>
       </div>
@@ -80,7 +93,7 @@ export default function TemplatesPage() {
                   variant="primary"
                   size="sm"
                   icon={ArrowRight}
-                  onClick={() => navigate('/')}
+                  onClick={() => handleSelectTemplate(tpl.id)}
                 >
                   Load Template
                 </Button>

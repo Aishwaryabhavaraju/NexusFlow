@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Layers, Play, Download, Plus, Clock, Cpu, CheckCircle } from 'lucide-react';
+import { Play, Plus, Clock, Cpu } from 'lucide-react';
 import Button from '../components/common/Button.jsx';
 import Badge from '../components/common/Badge.jsx';
+import { PIPELINE_PRESETS } from '../utils/pipelinePresets.js';
 import './PipelinesPage.css';
 
-const samplePipelines = [
+const basePipelines = [
   {
     id: 'pipe-turb-01',
+    presetKey: 'tpl-turbine-speed',
     name: 'Turbine Vibration & RPM Monitor',
-    description: 'High-frequency telemetry stream monitoring rotor shaft speed and bearing displacement with SMS dispatch.',
+    description:
+      'High-frequency telemetry stream monitoring rotor shaft speed and bearing displacement with SMS dispatch.',
     status: 'ACTIVE',
     nodeCount: 5,
     updatedAt: '10 mins ago',
@@ -17,8 +20,10 @@ const samplePipelines = [
   },
   {
     id: 'pipe-cool-02',
+    presetKey: 'tpl-thermal-runaway',
     name: 'Coolant Heat Exchanger Interlock',
-    description: 'Calculates 10-sample rolling thermal average and fires safety emergency webhook when temp > 95°C.',
+    description:
+      'Calculates peak thermal envelope and fires safety emergency email alert when coolant temp > 95°C.',
     status: 'ACTIVE',
     nodeCount: 4,
     updatedAt: '1 hour ago',
@@ -26,18 +31,54 @@ const samplePipelines = [
   },
   {
     id: 'pipe-press-03',
+    presetKey: 'tpl-hydraulic-burst',
     name: 'Hydraulic Pressure Guard',
-    description: 'Deadband jitter filter connected to low/high pressure tripwire for hydraulic cylinder safety.',
+    description:
+      'Deadband jitter filter connected to low pressure tripwire (< 30 bar) for hydraulic cylinder safety.',
     status: 'DRAFT',
-    nodeCount: 6,
+    nodeCount: 4,
     updatedAt: '2 days ago',
     category: 'Hydraulics'
   }
 ];
 
-export default function PipelinesPage() {
+export default function PipelinesPage({ onLoadPipeline }) {
   const navigate = useNavigate();
-  const [pipelines] = useState(samplePipelines);
+
+  const pipelines = useMemo(() => {
+    try {
+      const savedRaw = localStorage.getItem('nexusflow_saved_pipeline');
+      if (!savedRaw) return basePipelines;
+      const saved = JSON.parse(savedRaw);
+      if (!saved || !Array.isArray(saved.nodes)) return basePipelines;
+
+      const localEntry = {
+        id: saved.pipelineId || 'pipe-local-saved',
+        name: saved.name || 'Saved Local Pipeline',
+        description: 'Last validated pipeline saved locally in browser storage.',
+        status: 'ACTIVE',
+        nodeCount: saved.nodes.length,
+        updatedAt: 'Saved locally',
+        category: 'Local Workspace',
+        customPreset: {
+          name: saved.name || 'Saved Local Pipeline',
+          nodes: saved.nodes,
+          edges: saved.edges || []
+        }
+      };
+      return [localEntry, ...basePipelines];
+    } catch {
+      return basePipelines;
+    }
+  }, []);
+
+  const handleOpenInCanvas = (pipe) => {
+    const preset = pipe.customPreset || PIPELINE_PRESETS[pipe.presetKey];
+    if (preset && onLoadPipeline) {
+      onLoadPipeline({ ...preset, name: pipe.name });
+    }
+    navigate('/');
+  };
 
   return (
     <div className="nf-pipelines-page">
@@ -52,7 +93,12 @@ export default function PipelinesPage() {
           variant="primary"
           size="md"
           icon={Plus}
-          onClick={() => navigate('/')}
+          onClick={() => {
+            if (onLoadPipeline) {
+              onLoadPipeline({ name: 'New Telemetry Pipeline', nodes: [], edges: [] });
+            }
+            navigate('/');
+          }}
         >
           New Visual Pipeline
         </Button>
@@ -81,7 +127,7 @@ export default function PipelinesPage() {
               </div>
               <div className="nf-meta-item">
                 <Clock size={14} />
-                <span>Updated {pipe.updatedAt}</span>
+                <span>{pipe.updatedAt}</span>
               </div>
             </div>
 
@@ -90,7 +136,7 @@ export default function PipelinesPage() {
                 variant="secondary"
                 size="sm"
                 icon={Play}
-                onClick={() => navigate('/')}
+                onClick={() => handleOpenInCanvas(pipe)}
               >
                 Open in Canvas
               </Button>

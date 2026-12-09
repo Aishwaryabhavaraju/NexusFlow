@@ -347,6 +347,35 @@ export function validatePipelineGraph(nodes = [], edges = []) {
     }
   });
 
+  // Rule 9: Cycle Detection using Kahn's Topological Sort O(V + E)
+  const kahnInDegree = new Map(inDegree);
+  const queue = [];
+  kahnInDegree.forEach((deg, id) => {
+    if (deg === 0) queue.push(id);
+  });
+
+  let visitedCount = 0;
+  while (queue.length > 0) {
+    const current = queue.shift();
+    visitedCount++;
+    const neighbors = adjacencyList.get(current) || [];
+    neighbors.forEach((neighborId) => {
+      const nextDeg = (kahnInDegree.get(neighborId) || 0) - 1;
+      kahnInDegree.set(neighborId, nextDeg);
+      if (nextDeg === 0) {
+        queue.push(neighborId);
+      }
+    });
+  }
+
+  if (visitedCount < nodes.length) {
+    errors.push({
+      rule: 'Rule 9: Cycle Detected',
+      message: 'Circular dependency detected. Telemetry pipelines must form an acyclic graph (DAG).',
+      severity: 'error'
+    });
+  }
+
   return {
     isValid: errors.length === 0,
     errors,
