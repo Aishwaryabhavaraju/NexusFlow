@@ -140,11 +140,10 @@ NexusFlow/
 
 ### Local Development Setup
 ```bash
-# 1. Clone repository
-git clone https://github.com/Aishwaryabhavaraju/NexusFlow.git
+
 
 # 2. Navigate into the frontend workspace
-cd NexusFlow/frontend
+cd frontend
 
 # 3. Install dependencies
 npm install
