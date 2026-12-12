@@ -1,13 +1,15 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import {
   Layers,
   Sliders,
   Copy,
   Check,
   Download,
+  Upload,
   AlertCircle,
   CheckCircle2,
-  Info
+  Info,
+  FileCode
 } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar.jsx';
 import NodeLibrary from '../components/nodeLibrary/NodeLibrary.jsx';
@@ -16,12 +18,15 @@ import GraphCanvas from '../components/canvas/GraphCanvas.jsx';
 import ValidationBanner from '../components/validation/ValidationBanner.jsx';
 import Modal from '../components/common/Modal.jsx';
 import Button from '../components/common/Button.jsx';
+import Badge from '../components/common/Badge.jsx';
 import { validatePipelineGraph } from '../utils/graphValidator.js';
-import { serializePipelineToJSON } from '../utils/jsonSerializer.js';
+import { serializePipelineToJSON, deserializePipelineFromJSON } from '../utils/jsonSerializer.js';
 import { initialDemoNodes, initialDemoEdges } from '../utils/nodeDefaults.js';
+import { telemetryBus } from '../utils/telemetryEventBus.js';
+import { mockSimulator } from '../utils/mockTelemetrySimulator.js';
 import './BuilderPage.css';
 
-// Rule 8: Prevent duplicate node IDs
+// Prevent duplicate node IDs
 function generateUniqueNodeId(type, existingNodes) {
   let counter = 1;
   let candidateId = `${type}-${counter}`;
@@ -34,6 +39,7 @@ function generateUniqueNodeId(type, existingNodes) {
 
 export default function BuilderPage({
   pipelineName,
+  onNameChange,
   nodes,
   setNodes,
   onNodesChange,
@@ -45,18 +51,45 @@ export default function BuilderPage({
   isExportModalOpen,
   setIsExportModalOpen,
   simMessage,
-  setSimMessage
+  setSimMessage,
+  onSave,
+  onNotify
 }) {
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [modalTab, setModalTab] = useState('export'); // 'export' | 'import'
+  const [importJsonText, setImportJsonText] = useState('');
+  const [importError, setImportError] = useState('');
+  const fileInputRef = useRef(null);
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) || null;
 
-  // Real-time re-validation — only when the banner is already open (not null).
-  // Using a ref to hold the current validationResult avoids adding it to deps
-  // which would create an infinite loop (effect → setState → re-render → effect).
+  // Keep latest nodes/edges in a ref for the mock simulator interval
+  const graphSnapshotRef = useRef({ nodes, edges });
+  useEffect(() => {
+    graphSnapshotRef.current = { nodes, edges };
+  }, [nodes, edges]);
+
+  // Stop mock simulator cleanly on unmount
+  useEffect(() => {
+    return () => {
+      mockSimulator.stop();
+      telemetryBus.clearValidationNodeStates();
+    };
+  }, []);
+
+  // Sync per-node validation status badges to BaseNode via external store
+  useEffect(() => {
+    if (validationResult && validationResult.nodeStatusMap) {
+      telemetryBus.setValidationNodeStates(validationResult.nodeStatusMap);
+    } else {
+      telemetryBus.clearValidationNodeStates();
+    }
+  }, [validationResult]);
+
+  // Real-time re-validation when the validation panel is active
   const validationResultRef = useRef(validationResult);
   useEffect(() => {
     validationResultRef.current = validationResult;
@@ -69,6 +102,24 @@ export default function BuilderPage({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, setValidationResult]);
+
+  // Keyboard shortcuts: Ctrl/Cmd+S to save, Escape to clear selection / close modal
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        onSave?.();
+      } else if (e.key === 'Escape') {
+        if (isExportModalOpen) {
+          setIsExportModalOpen(false);
+        } else {
+          setSelectedNodeId(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isExportModalOpen, setIsExportModalOpen, onSave]);
 
   // Add node handler with duplicate ID prevention
   const handleAddNode = useCallback(
@@ -136,14 +187,19 @@ export default function BuilderPage({
 
   const handleClearCanvas = useCallback(() => {
     if (window.confirm('Are you sure you want to clear the entire canvas?')) {
+      mockSimulator.stop();
       setNodes([]);
       setEdges([]);
       setSelectedNodeId(null);
       setValidationResult(null);
+      onNotify?.({
+        variant: 'info',
+        title: 'Canvas Cleared',
+        message: 'Removed all nodes and connections from workspace.'
+      });
     }
-  }, [setNodes, setEdges, setValidationResult]);
+  }, [setNodes, setEdges, setValidationResult, onNotify]);
 
-  // Wrap onNodesChange to also clear selectedNodeId when a node is deleted via keyboard
   const handleNodesChange = useCallback(
     (changes) => {
       onNodesChange(changes);
@@ -157,24 +213,71 @@ export default function BuilderPage({
   );
 
   const handleLoadDemo = useCallback(() => {
+    mockSimulator.stop();
     setNodes(initialDemoNodes);
     setEdges(initialDemoEdges);
     setSelectedNodeId(null);
     setValidationResult(null);
-  }, [setNodes, setEdges, setValidationResult]);
+    onNotify?.({
+      variant: 'success',
+      title: 'Demo Pipeline Loaded',
+      message: 'Turbine → Moving Avg → Threshold → SMS Alert is ready on canvas.'
+    });
+  }, [setNodes, setEdges, setValidationResult, onNotify]);
 
-  const exportedJsonString = JSON.stringify(
-    serializePipelineToJSON(pipelineName, nodes, edges),
-    null,
-    2
+  const handleToggleMockSimulator = useCallback(() => {
+    if (mockSimulator.isRunning()) {
+      mockSimulator.stop();
+      onNotify?.({
+        variant: 'info',
+        title: 'Demo Simulator Stopped',
+        message: 'Mock frontend telemetry pulse playback halted.'
+      });
+      return;
+    }
+
+    const check = validatePipelineGraph(nodes, edges);
+    setValidationResult(check);
+
+    if (!check.isValid) {
+      onNotify?.({
+        variant: 'error',
+        title: 'Cannot Start Demo Pulse',
+        message: `Resolve ${check.errors.length} validation error(s) before simulating edge activity.`
+      });
+      return;
+    }
+
+    mockSimulator.start(() => graphSnapshotRef.current);
+    onNotify?.({
+      variant: 'info',
+      title: 'Demo Pulse Active (Mock Only)',
+      message: 'Simulating frontend node & wire activity. Not connected to live backend telemetry.'
+    });
+  }, [nodes, edges, setValidationResult, onNotify]);
+
+  // Memoize serialized JSON + validation preview when modal is open or graph updates
+  const exportValidation = useMemo(
+    () => validatePipelineGraph(nodes, edges),
+    [nodes, edges]
+  );
+
+  const exportedJsonString = useMemo(
+    () =>
+      JSON.stringify(
+        serializePipelineToJSON(pipelineName, nodes, edges, {
+          validationResult: exportValidation
+        }),
+        null,
+        2
+      ),
+    [pipelineName, nodes, edges, exportValidation]
   );
 
   const handleCopyJson = async () => {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(exportedJsonString);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
       } else {
         const textArea = document.createElement('textarea');
         textArea.value = exportedJsonString;
@@ -182,9 +285,14 @@ export default function BuilderPage({
         textArea.select();
         document.execCommand('copy');
         document.body.removeChild(textArea);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
       }
+      setCopied(true);
+      onNotify?.({
+        variant: 'success',
+        title: 'JSON Copied',
+        message: 'Pipeline JSON copied to clipboard.'
+      });
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
@@ -195,9 +303,59 @@ export default function BuilderPage({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${pipelineName.toLowerCase().replace(/\s+/g, '_')}.json`;
+    link.download = `${(pipelineName || 'pipeline').toLowerCase().replace(/\s+/g, '_')}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    onNotify?.({
+      variant: 'success',
+      title: 'JSON Downloaded',
+      message: 'Exported pipeline specification file.'
+    });
+  };
+
+  const handleImportJsonSubmit = () => {
+    setImportError('');
+    if (!importJsonText.trim()) {
+      setImportError('Paste a valid NexusFlow pipeline JSON payload first.');
+      return;
+    }
+
+    const res = deserializePipelineFromJSON(importJsonText);
+    if (!res.success) {
+      setImportError(res.error);
+      return;
+    }
+
+    mockSimulator.stop();
+    if (onNameChange) onNameChange(res.name);
+    setNodes(res.nodes);
+    setEdges(res.edges);
+    setSelectedNodeId(null);
+    setValidationResult(validatePipelineGraph(res.nodes, res.edges));
+    setIsExportModalOpen(false);
+    setImportJsonText('');
+    setModalTab('export');
+
+    onNotify?.({
+      variant: res.warnings.length > 0 ? 'warning' : 'success',
+      title: 'Pipeline Imported',
+      message:
+        res.warnings.length > 0
+          ? `Loaded ${res.nodes.length} nodes (${res.warnings.length} warning(s) sanitized).`
+          : `Restored "${res.name}" (${res.nodes.length} nodes, ${res.edges.length} edges).`
+    });
+  };
+
+  const handleUploadJsonFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setImportJsonText(String(ev.target?.result || ''));
+      setImportError('');
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const getSimBannerVariant = (message) => {
@@ -282,6 +440,7 @@ export default function BuilderPage({
             onDeleteNode={handleDeleteNode}
             onLoadDemo={handleLoadDemo}
             onClearCanvas={handleClearCanvas}
+            onToggleMockSimulator={handleToggleMockSimulator}
           />
         </div>
 
@@ -301,46 +460,146 @@ export default function BuilderPage({
         </Sidebar>
       </div>
 
-      {/* Export Pipeline JSON Spec Modal */}
+      {/* Export & Import Pipeline JSON Spec Modal */}
       <Modal
         isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
+        onClose={() => {
+          setIsExportModalOpen(false);
+          setImportError('');
+        }}
         title={`Pipeline JSON Specification · ${pipelineName}`}
-        maxWidth="760px"
+        maxWidth="780px"
         footer={
-          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-              {nodes.length} nodes · {edges.length} connections
-            </span>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={copied ? Check : Copy}
-                onClick={handleCopyJson}
-              >
-                {copied ? 'Copied!' : 'Copy JSON'}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={Download}
-                onClick={handleDownloadJson}
-              >
-                Download JSON (.json)
-              </Button>
+          modalTab === 'export' ? (
+            <div className="nf-json-modal-footer">
+              <div className="nf-json-modal-stats">
+                <span>
+                  {nodes.length} nodes · {edges.length} connections
+                </span>
+                <Badge variant={exportValidation.isValid ? 'green' : 'rose'} size="sm">
+                  {exportValidation.isValid
+                    ? 'Valid Topology'
+                    : `${exportValidation.errors.length} Error(s)`}
+                </Badge>
+              </div>
+              <div className="nf-json-modal-btns">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={copied ? Check : Copy}
+                  onClick={handleCopyJson}
+                >
+                  {copied ? 'Copied!' : 'Copy JSON'}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={Download}
+                  onClick={handleDownloadJson}
+                >
+                  Download JSON (.json)
+                </Button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="nf-json-modal-footer">
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  style={{ display: 'none' }}
+                  onChange={handleUploadJsonFile}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={Upload}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Upload .json File
+                </Button>
+              </div>
+              <div className="nf-json-modal-btns">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setModalTab('export');
+                    setImportError('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={FileCode}
+                  onClick={handleImportJsonSubmit}
+                >
+                  Load onto Canvas
+                </Button>
+              </div>
+            </div>
+          )
         }
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-            Serialized stream topology specification configured for <strong>Member 1's backend RxJS compiler</strong>. Any additions or edits on the canvas regenerate this specification in real time.
-          </p>
+        <div className="nf-modal-tabs">
+          <button
+            type="button"
+            className={`nf-modal-tab ${modalTab === 'export' ? 'nf-modal-tab--active' : ''}`}
+            onClick={() => setModalTab('export')}
+          >
+            Export JSON Spec
+          </button>
+          <button
+            type="button"
+            className={`nf-modal-tab ${modalTab === 'import' ? 'nf-modal-tab--active' : ''}`}
+            onClick={() => setModalTab('import')}
+          >
+            Import Pipeline JSON
+          </button>
         </div>
-        <pre className="nf-json-viewer">
-          <code>{exportedJsonString}</code>
-        </pre>
+
+        {modalTab === 'export' ? (
+          <>
+            <p className="nf-modal-helper-text">
+              Deterministic stream topology specification formatted for{' '}
+              <strong>Member 1&apos;s backend RxJS compiler</strong>. Edits on the canvas update this JSON in real time.
+            </p>
+            {!exportValidation.isValid && (
+              <div className="nf-modal-warn-box">
+                <AlertCircle size={15} />
+                <span>
+                  Graph currently has {exportValidation.errors.length} validation error(s).{' '}
+                  <code>meta.isTopologyValid</code> is marked <code>false</code>.
+                </span>
+              </div>
+            )}
+            <pre className="nf-json-viewer">
+              <code>{exportedJsonString}</code>
+            </pre>
+          </>
+        ) : (
+          <div className="nf-import-box">
+            <p className="nf-modal-helper-text">
+              Paste a previously exported NexusFlow JSON specification or upload a <code>.json</code> file to reconstruct the graph on canvas.
+            </p>
+            {importError && (
+              <div className="nf-modal-err-box" role="alert">
+                <AlertCircle size={15} />
+                <span>{importError}</span>
+              </div>
+            )}
+            <textarea
+              className="nf-json-import-textarea"
+              rows={12}
+              value={importJsonText}
+              onChange={(e) => setImportJsonText(e.target.value)}
+              placeholder='{ "name": "...", "nodes": [...], "edges": [...] }'
+            />
+          </div>
+        )}
       </Modal>
     </div>
   );
