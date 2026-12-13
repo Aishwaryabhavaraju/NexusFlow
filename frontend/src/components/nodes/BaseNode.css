@@ -1,25 +1,47 @@
 .nf-node {
-  min-width: 220px;
-  max-width: 270px;
+  min-width: 228px;
+  max-width: 280px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   position: relative;
   overflow: visible;
-  transition: all var(--transition-fast);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   font-family: var(--font-main);
   user-select: none;
 }
 
 .nf-node:hover {
   border-color: var(--text-muted);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
+/* Selected State */
 .nf-node--selected {
   border-color: var(--border-focus) !important;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), var(--shadow-lg) !important;
+}
+
+/* Validation Visual States */
+.nf-node--valid {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.nf-node--warning {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.22), var(--shadow-md);
+}
+
+.nf-node--error {
+  border-color: rgba(244, 63, 94, 0.85) !important;
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.28), var(--shadow-md) !important;
+}
+
+/* Active Execution Event State */
+.nf-node--active {
+  border-color: #22d3ee !important;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.45), 0 0 22px rgba(56, 189, 248, 0.38) !important;
 }
 
 /* Category Accent Strip */
@@ -47,7 +69,7 @@
 .nf-node__header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   padding: 10px 12px 8px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
@@ -81,6 +103,7 @@
 
 .nf-node__title-group {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -94,10 +117,64 @@
 }
 
 .nf-node__subtitle {
-  font-size: 0.6875rem;
+  font-size: 0.65rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* Status & Active Badges */
+.nf-node__state-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nf-node__status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nf-node__status-icon--valid {
+  color: var(--accent-green);
+}
+
+.nf-node__status-icon--warning {
+  color: var(--accent-amber);
+}
+
+.nf-node__status-icon--error {
+  color: var(--accent-rose);
+}
+
+.nf-node__live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background-color: rgba(8, 47, 73, 0.95);
+  border: 1px solid rgba(34, 211, 238, 0.6);
+  color: #a5f3fc;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-node__live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #22d3ee;
+  box-shadow: 0 0 8px #22d3ee;
+  flex-shrink: 0;
+  animation: nf-node-pulse 1s ease-in-out infinite;
 }
 
 /* Body */
@@ -116,13 +193,13 @@
   border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
 }
 
-/* Connection Handles */
+/* Connection Handles & Hover Effects */
 .nf-node__handle {
-  width: 10px !important;
-  height: 10px !important;
+  width: 11px !important;
+  height: 11px !important;
   border: 2px solid var(--bg-card) !important;
   background-color: var(--border-focus) !important;
-  transition: transform var(--transition-fast), background-color var(--transition-fast);
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .nf-node--sources .nf-node__handle {
@@ -139,14 +216,37 @@
 }
 
 .nf-node__handle:hover {
-  transform: scale(1.35);
+  transform: scale(1.4);
   background-color: #ffffff !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
 }
 
 .nf-node__handle--target {
-  left: -5px !important;
+  left: -6px !important;
 }
 
 .nf-node__handle--source {
-  right: -5px !important;
+  right: -6px !important;
+}
+
+@keyframes nf-node-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-node,
+  .nf-node__handle {
+    transition: none;
+  }
+
+  .nf-node__live-dot {
+    animation: none;
+  }
 }
