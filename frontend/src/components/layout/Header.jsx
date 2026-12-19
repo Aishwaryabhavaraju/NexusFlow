@@ -28,6 +28,7 @@ export default function Header({
   onValidate,
   onExportJson,
   onRunSimulation,
+  isSaveDisabled = false,
   isRunDisabled = false,
   isSaving = false,
   isCompiling = false
@@ -128,8 +129,12 @@ export default function Header({
               size="sm"
               icon={isSaving ? Loader2 : Save}
               onClick={onSave}
-              disabled={isSaving || isCompiling}
-              title="Save Pipeline Configuration"
+              disabled={isSaveDisabled || isSaving || isCompiling}
+              title={
+                isSaveDisabled
+                  ? 'Cannot Save: Pipeline has blocking validation errors.'
+                  : 'Save Pipeline Configuration'
+              }
             >
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
