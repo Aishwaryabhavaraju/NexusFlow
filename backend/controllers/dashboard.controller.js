@@ -8,7 +8,7 @@ const {
 
 // @desc    Get aggregated dashboard metrics
 // @route   GET /api/dashboard/stats
-// @access  Public
+// @access  Private (Viewer, Operator, Admin)
 const getDashboardStats = async (req, res, next) => {
   try {
     const [
