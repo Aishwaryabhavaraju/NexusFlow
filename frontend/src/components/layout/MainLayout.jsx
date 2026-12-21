@@ -10,6 +10,7 @@ export default function MainLayout({
   onValidate,
   onExportJson,
   onRunSimulation,
+  isSaveDisabled,
   isRunDisabled,
   isSaving,
   isCompiling
@@ -23,6 +24,7 @@ export default function MainLayout({
         onValidate={onValidate}
         onExportJson={onExportJson}
         onRunSimulation={onRunSimulation}
+        isSaveDisabled={isSaveDisabled}
         isRunDisabled={isRunDisabled}
         isSaving={isSaving}
         isCompiling={isCompiling}

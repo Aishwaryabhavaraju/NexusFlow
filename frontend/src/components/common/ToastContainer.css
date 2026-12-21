@@ -1,0 +1,115 @@
+.nf-toast-stack {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 390px;
+  width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.nf-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: rgba(17, 24, 39, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  animation: nf-toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nf-toast--success {
+  border-left: 3px solid var(--accent-green);
+}
+
+.nf-toast--error {
+  border-left: 3px solid var(--accent-rose);
+}
+
+.nf-toast--warning {
+  border-left: 3px solid var(--accent-amber);
+}
+
+.nf-toast--info {
+  border-left: 3px solid var(--accent-cyan);
+}
+
+.nf-toast__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.nf-toast--success .nf-toast__icon {
+  color: var(--accent-green);
+}
+
+.nf-toast--error .nf-toast__icon {
+  color: var(--accent-rose);
+}
+
+.nf-toast--warning .nf-toast__icon {
+  color: var(--accent-amber);
+}
+
+.nf-toast--info .nf-toast__icon {
+  color: var(--accent-cyan);
+}
+
+.nf-toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.nf-toast__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.nf-toast__msg {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.nf-toast__close {
+  color: var(--text-muted);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nf-toast__close:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+@keyframes nf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-toast {
+    animation: none;
+  }
+}

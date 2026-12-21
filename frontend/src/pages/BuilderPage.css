@@ -72,6 +72,66 @@
   opacity: 1;
 }
 
+/* JSON Modal Tabs, Helpers & Viewer */
+.nf-modal-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.nf-modal-tab {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: transparent;
+  transition: all var(--transition-fast);
+}
+
+.nf-modal-tab:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+}
+
+.nf-modal-tab--active {
+  color: var(--accent-cyan);
+  background-color: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.nf-modal-helper-text {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.nf-modal-warn-box,
+.nf-modal-err-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  margin-bottom: 10px;
+}
+
+.nf-modal-warn-box {
+  background-color: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+.nf-modal-err-box {
+  background-color: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+}
+
 .nf-json-viewer {
   background-color: var(--bg-primary);
   border: 1px solid var(--border-subtle);
@@ -80,9 +140,50 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-primary);
-  max-height: 380px;
+  max-height: 360px;
   overflow: auto;
   line-height: 1.5;
+}
+
+.nf-import-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.nf-json-import-textarea {
+  width: 100%;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.nf-json-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nf-json-modal-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.nf-json-modal-btns {
+  display: flex;
+  gap: 8px;
 }
 
 /* Responsive adjustments */

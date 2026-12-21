@@ -46,35 +46,34 @@ export const initialDemoNodes = [
   }
 ];
 
-const DEMO_EDGE_STYLE = { stroke: '#38bdf8', strokeWidth: 2 };
-const DEMO_MARKER = { type: 'arrowclosed', color: '#38bdf8', width: 16, height: 16 };
+const DEMO_MARKER = { type: 'arrowclosed', color: '#64748b', width: 16, height: 16 };
 
 export const initialDemoEdges = [
   {
     id: 'e-turbine-to-ma',
     source: 'turbineSensor-1',
     target: 'movingAverage-1',
-    type: 'smoothstep',
+    type: 'telemetry',
     animated: true,
-    style: DEMO_EDGE_STYLE,
+    label: 'RPM',
     markerEnd: DEMO_MARKER
   },
   {
     id: 'e-ma-to-threshold',
     source: 'movingAverage-1',
     target: 'threshold-1',
-    type: 'smoothstep',
+    type: 'telemetry',
     animated: true,
-    style: DEMO_EDGE_STYLE,
+    label: 'SMA(10)',
     markerEnd: DEMO_MARKER
   },
   {
     id: 'e-threshold-to-sms',
     source: 'threshold-1',
     target: 'smsAlert-1',
-    type: 'smoothstep',
+    type: 'telemetry',
     animated: true,
-    style: DEMO_EDGE_STYLE,
+    label: '> 2200',
     markerEnd: DEMO_MARKER
   }
 ];

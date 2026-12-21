@@ -1,17 +1,16 @@
 import { MarkerType } from '@xyflow/react';
 
-const EDGE_STYLE = { stroke: '#38bdf8', strokeWidth: 2 };
-const EDGE_MARKER = { type: MarkerType.ArrowClosed, color: '#38bdf8', width: 16, height: 16 };
+const EDGE_MARKER = { type: MarkerType.ArrowClosed, color: '#64748b', width: 16, height: 16 };
 
-function createEdge(id, source, target, targetHandle) {
+function createEdge(id, source, target, targetHandle, label) {
   return {
     id,
     source,
     target,
     ...(targetHandle ? { targetHandle } : {}),
-    type: 'smoothstep',
+    ...(label ? { label, data: { label } } : {}),
+    type: 'telemetry',
     animated: true,
-    style: EDGE_STYLE,
     markerEnd: EDGE_MARKER
   };
 }
@@ -29,19 +28,19 @@ export const PIPELINE_PRESETS = {
       {
         id: 'movingAverage-1',
         type: 'movingAverage',
-        position: { x: 340, y: 160 },
+        position: { x: 350, y: 160 },
         data: { label: 'SMA Window Filter', windowSize: 10, inputField: 'rpm', outputName: 'avg_rpm' }
       },
       {
         id: 'threshold-1',
         type: 'threshold',
-        position: { x: 620, y: 160 },
+        position: { x: 640, y: 160 },
         data: { label: 'Overspeed Tripwire', comparator: '>', limit: 2200, unit: 'RPM', hysteresis: 2.0 }
       },
       {
         id: 'smsAlert-1',
         type: 'smsAlert',
-        position: { x: 920, y: 90 },
+        position: { x: 940, y: 80 },
         data: {
           label: 'Floor Lead SMS',
           phoneNumber: '+1-555-0144',
@@ -52,15 +51,15 @@ export const PIPELINE_PRESETS = {
       {
         id: 'logEvent-1',
         type: 'logEvent',
-        position: { x: 920, y: 240 },
+        position: { x: 940, y: 250 },
         data: { label: 'Audit Stream Log', logLevel: 'CRITICAL', retentionDays: 90 }
       }
     ],
     edges: [
-      createEdge('e-turb-ma', 'turbineSensor-1', 'movingAverage-1'),
-      createEdge('e-ma-thresh', 'movingAverage-1', 'threshold-1'),
-      createEdge('e-thresh-sms', 'threshold-1', 'smsAlert-1'),
-      createEdge('e-thresh-log', 'threshold-1', 'logEvent-1')
+      createEdge('e-turb-ma', 'turbineSensor-1', 'movingAverage-1', null, 'RPM'),
+      createEdge('e-ma-thresh', 'movingAverage-1', 'threshold-1', null, 'SMA(10)'),
+      createEdge('e-thresh-sms', 'threshold-1', 'smsAlert-1', null, '> 2200'),
+      createEdge('e-thresh-log', 'threshold-1', 'logEvent-1', null, 'Audit')
     ]
   },
 
@@ -77,7 +76,7 @@ export const PIPELINE_PRESETS = {
         id: 'minMax-1',
         type: 'minMax',
         position: { x: 350, y: 160 },
-        data: { label: 'Peak Envelope Tracker', mode: 'max', windowDuration: '60s' }
+        data: { label: 'Peak Envelope Tracker', mode: 'maximum-only', windowDuration: '60s' }
       },
       {
         id: 'greaterThan-1',
@@ -97,9 +96,9 @@ export const PIPELINE_PRESETS = {
       }
     ],
     edges: [
-      createEdge('e-temp-mm', 'temperatureSensor-1', 'minMax-1'),
-      createEdge('e-mm-gt', 'minMax-1', 'greaterThan-1'),
-      createEdge('e-gt-email', 'greaterThan-1', 'emailAlert-1')
+      createEdge('e-temp-mm', 'temperatureSensor-1', 'minMax-1', null, '°C'),
+      createEdge('e-mm-gt', 'minMax-1', 'greaterThan-1', null, 'Peak'),
+      createEdge('e-gt-email', 'greaterThan-1', 'emailAlert-1', null, '> 95°C')
     ]
   },
 
@@ -136,9 +135,9 @@ export const PIPELINE_PRESETS = {
       }
     ],
     edges: [
-      createEdge('e-press-filt', 'pressureSensor-1', 'filter-1'),
-      createEdge('e-filt-lt', 'filter-1', 'lessThan-1'),
-      createEdge('e-lt-hook', 'lessThan-1', 'webhook-1')
+      createEdge('e-press-filt', 'pressureSensor-1', 'filter-1', null, 'bar'),
+      createEdge('e-filt-lt', 'filter-1', 'lessThan-1', null, 'Filtered'),
+      createEdge('e-lt-hook', 'lessThan-1', 'webhook-1', null, '< 30 bar')
     ]
   },
 
@@ -183,11 +182,11 @@ export const PIPELINE_PRESETS = {
       }
     ],
     edges: [
-      createEdge('e-vib-gt1', 'vibrationSensor-1', 'greaterThan-1'),
-      createEdge('e-temp-gt2', 'temperatureSensor-1', 'greaterThan-2'),
-      createEdge('e-gt1-and', 'greaterThan-1', 'andOr-1', 'input-a'),
-      createEdge('e-gt2-and', 'greaterThan-2', 'andOr-1', 'input-b'),
-      createEdge('e-and-log', 'andOr-1', 'logEvent-1')
+      createEdge('e-vib-gt1', 'vibrationSensor-1', 'greaterThan-1', null, 'mm/s'),
+      createEdge('e-temp-gt2', 'temperatureSensor-1', 'greaterThan-2', null, '°C'),
+      createEdge('e-gt1-and', 'greaterThan-1', 'andOr-1', 'input-a', 'Pin A'),
+      createEdge('e-gt2-and', 'greaterThan-2', 'andOr-1', 'input-b', 'Pin B'),
+      createEdge('e-and-log', 'andOr-1', 'logEvent-1', null, 'AND Trip')
     ]
   }
 };
