@@ -1,31 +1,31 @@
-let ioInstance = null;
+const {
+  initializeSocket,
+  broadcast,
+  getIO: getSocketIO
+} = require("../services/socket.service");
 
 const initSocket = (server) => {
   const { Server } = require("socket.io");
-  ioInstance = new Server(server, {
+  const ioInstance = new Server(server, {
     cors: {
       origin: process.env.CLIENT_URL || "http://localhost:5173",
-      methods: ["GET", "POST"]
+      methods: ["GET", "POST"],
+      credentials: true
     }
   });
-
-  ioInstance.on("connection", (socket) => {
-    console.log(`Socket.IO client connected: ${socket.id}`);
-
-    socket.on("disconnect", () => {
-      console.log(`Socket.IO client disconnected: ${socket.id}`);
-    });
-  });
-
-  return ioInstance;
+  return initializeSocket(ioInstance);
 };
 
-const getIO = () => ioInstance;
+const getIO = () => {
+  try {
+    return getSocketIO();
+  } catch {
+    return null;
+  }
+};
 
 const emitTelemetry = (event, data) => {
-  if (ioInstance) {
-    ioInstance.emit(event, data);
-  }
+  broadcast(event, data);
 };
 
 module.exports = {

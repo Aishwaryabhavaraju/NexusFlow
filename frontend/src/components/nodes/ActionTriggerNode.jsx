@@ -1,14 +1,17 @@
 import React, { memo } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { Zap } from "lucide-react";
+import LiveValueBadge from "./LiveValueBadge";
 
-const ActionTriggerNode = ({ id, data, selected }) => {
+const ActionTriggerNode = ({ data, selected }) => {
   return (
     <div
-      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-all ${
-        selected
-          ? "border-emerald-400 ring-2 ring-emerald-400/30 shadow-emerald-500/20"
-          : "border-slate-800 hover:border-slate-700"
+      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-colors ${
+        data._active
+          ? "border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-500/20"
+          : selected
+            ? "border-emerald-400 ring-2 ring-emerald-400/30 shadow-emerald-500/20"
+            : "border-slate-800 hover:border-slate-700"
       }`}
     >
       <Handle
@@ -34,9 +37,9 @@ const ActionTriggerNode = ({ id, data, selected }) => {
 
       <div className="mt-2.5 space-y-1.5 text-[11px]">
         <div className="flex items-center justify-between text-slate-400">
-          <span>Type:</span>
+          <span>Severity:</span>
           <span className="font-mono font-medium text-emerald-300 bg-emerald-950/60 px-1.5 py-0.5 rounded capitalize">
-            {data.actionType || "alert"}
+            {data.severity || "warning"}
           </span>
         </div>
         <div className="text-slate-400">
@@ -46,6 +49,8 @@ const ActionTriggerNode = ({ id, data, selected }) => {
           </p>
         </div>
       </div>
+
+      <LiveValueBadge active={data._active} lastValue={data._lastValue} />
 
       <Handle
         type="source"

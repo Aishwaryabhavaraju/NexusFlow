@@ -1,18 +1,40 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Cpu, Lock, Mail, User, AlertTriangle, ArrowRight } from "lucide-react";
+import API from "../services/api";
+import { Cpu, Lock, Mail, User, AlertTriangle, ArrowRight, ShieldCheck, Check, X } from "lucide-react";
+
+const PERMISSION_LABELS = {
+  "dashboard:view": "View Dashboards & Analytics",
+  "telemetry:view": "View Telemetry & Devices",
+  "history:view": "View Alerts & Execution Logs",
+  "workflows:create": "Create & Save Workflows",
+  "workflows:edit": "Edit Workflows & Validation",
+  "workflows:execute": "Start / Stop Workflow Pipelines",
+  "telemetry:simulate": "Simulate Mock Telemetry",
+  "workflows:delete": "Delete Workflows",
+  "users:manage": "Manage Users & Roles"
+};
 
 const Register = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("operator");
+  const [roleDefinitions, setRoleDefinitions] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const { register } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    API.get("/auth/roles")
+      .then((res) => setRoleDefinitions(res.data?.data || []))
+      .catch(() => {});
+  }, []);
+
+  const selectedRoleDef = roleDefinitions.find((r) => r.role === role);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,7 +42,7 @@ const Register = () => {
     setLoading(true);
 
     try {
-      await register(name, email, password);
+      await register(name, email, password, role);
       navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed.");
@@ -115,10 +137,52 @@ const Register = () => {
                 onChange={(e) => setRole(e.target.value)}
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               >
-                <option value="operator">Operator</option>
-                <option value="admin">Administrator</option>
-                <option value="viewer">Viewer</option>
+                {roleDefinitions.length > 0 ? (
+                  roleDefinitions.map((r) => (
+                    <option key={r.role} value={r.role}>
+                      {r.label}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="operator">Operator</option>
+                    <option value="admin">Administrator</option>
+                    <option value="viewer">Viewer</option>
+                  </>
+                )}
               </select>
+
+              {selectedRoleDef && (
+                <div className="mt-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-400">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>{selectedRoleDef.label} Permissions</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    {selectedRoleDef.description}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pt-1">
+                    {Object.entries(PERMISSION_LABELS).map(([key, label]) => {
+                      const allowed = Boolean(selectedRoleDef.permissions?.[key]);
+                      return (
+                        <div
+                          key={key}
+                          className={`flex items-center gap-1.5 text-[10px] ${
+                            allowed ? "text-emerald-400" : "text-slate-600"
+                          }`}
+                        >
+                          {allowed ? (
+                            <Check className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <X className="h-3 w-3 shrink-0" />
+                          )}
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <button

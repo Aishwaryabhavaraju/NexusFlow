@@ -1,17 +1,21 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import API from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { useSocketEvents, useSocketStatus } from "../hooks/useSocketEvents";
 import {
   Radio,
   Activity,
   Plus,
   RefreshCw,
-  Search,
   Filter,
   CheckCircle,
-  Database
+  Database,
+  Lock
 } from "lucide-react";
 
 const Monitoring = () => {
+  const { can } = useAuth();
+  const socketConnected = useSocketStatus();
   const [telemetry, setTelemetry] = useState([]);
   const [stats, setStats] = useState({ totalReadings: 0, connectedDevices: 0, devices: [], metrics: [] });
   const [loading, setLoading] = useState(true);
@@ -22,7 +26,7 @@ const Monitoring = () => {
   const [isSimulating, setIsSimulating] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const fetchTelemetry = async () => {
+  const fetchTelemetry = useCallback(async () => {
     setLoading(true);
     try {
       const params = {};
@@ -42,11 +46,69 @@ const Monitoring = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterDevice, filterMetric]);
 
   useEffect(() => {
     fetchTelemetry();
-  }, [filterDevice, filterMetric]);
+  }, [fetchTelemetry]);
+
+  const handleLiveTelemetry = useCallback(
+    (event) => {
+      if (!event) return;
+      if (filterDevice && event.deviceId !== filterDevice) return;
+      if (filterMetric && event.metric !== filterMetric) return;
+
+      setTelemetry((prev) => [
+        {
+          _id: `${event.deviceId}-${event.timestamp}-${Math.random()}`,
+          deviceId: event.deviceId,
+          metric: event.metric,
+          value: event.value,
+          timestamp: event.timestamp || new Date().toISOString()
+        },
+        ...prev
+      ].slice(0, 50));
+
+      setStats((prev) => ({
+        ...prev,
+        totalReadings: (prev.totalReadings || 0) + 1
+      }));
+    },
+    [filterDevice, filterMetric]
+  );
+
+  const handleLiveBatch = useCallback(
+    (batch) => {
+      const events = batch?.events || [];
+      if (events.length === 0) return;
+
+      const matching = events
+        .filter((e) => (!filterDevice || e.deviceId === filterDevice) && (!filterMetric || e.metric === filterMetric))
+        .slice(-20)
+        .reverse()
+        .map((e, i) => ({
+          _id: `${e.deviceId}-${e.timestamp}-${i}`,
+          deviceId: e.deviceId,
+          metric: e.metric,
+          value: e.value,
+          timestamp: e.timestamp || new Date().toISOString()
+        }));
+
+      if (matching.length > 0) {
+        setTelemetry((prev) => [...matching, ...prev].slice(0, 50));
+      }
+      setStats((prev) => ({
+        ...prev,
+        totalReadings: (prev.totalReadings || 0) + events.length
+      }));
+    },
+    [filterDevice, filterMetric]
+  );
+
+  useSocketEvents({
+    onTelemetry: handleLiveTelemetry,
+    onTelemetryBatch: handleLiveBatch
+  });
 
   const handleSimulate = async () => {
     setIsSimulating(true);
@@ -68,14 +130,28 @@ const Monitoring = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
             <Radio className="h-6 w-6 text-cyan-400" />
-            Device & Telemetry Monitoring
+            Device &amp; Telemetry Monitoring
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Native MongoDB Time-Series telemetry storage, ingestion validation, and device state tracking.
+            Native MongoDB Time-Series telemetry storage with live Socket.IO streaming.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-mono ${
+              socketConnected
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-400"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                socketConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+              }`}
+            />
+            {socketConnected ? "LIVE STREAM" : "RECONNECTING"}
+          </span>
           <button
             onClick={fetchTelemetry}
             className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 transition-colors"
@@ -106,50 +182,56 @@ const Monitoring = () => {
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-medium text-slate-400">Storage Engine</span>
-            <p className="text-xs font-semibold text-emerald-400 mt-1">MongoDB 8.x Time-Series</p>
+            <p className="text-xs font-semibold text-emerald-400 mt-1">MongoDB Time-Series</p>
           </div>
           <Database className="h-6 w-6 text-slate-600" />
         </div>
       </div>
 
-      {/* Simulator Bar */}
-      <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-md p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-xs font-semibold text-white flex items-center gap-2">
-            <Activity className="h-4 w-4 text-cyan-400" />
-            IoT Telemetry Simulation Generator
-          </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Generates realistic sensor readings across multiple devices (TURBINE-001, PUMP-002, BOILER-003, VALVE-004)
-          </p>
-        </div>
+      {/* Simulator Bar (Operator / Admin) */}
+      {can("telemetry:simulate") ? (
+        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-md p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-xs font-semibold text-white flex items-center gap-2">
+              <Activity className="h-4 w-4 text-cyan-400" />
+              IoT Telemetry Simulation Generator
+            </h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Generates realistic sensor readings across multiple devices (TURBINE-001, PUMP-002, BOILER-003, VALVE-004)
+            </p>
+          </div>
 
-        <div className="flex items-center gap-3">
-          <select
-            value={mockCount}
-            onChange={(e) => setMockCount(parseInt(e.target.value, 10))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:outline-none"
-          >
-            <option value="5">5 Readings</option>
-            <option value="10">10 Readings</option>
-            <option value="25">25 Readings</option>
-            <option value="50">50 Readings</option>
-          </select>
+          <div className="flex items-center gap-3">
+            <select
+              value={mockCount}
+              onChange={(e) => setMockCount(parseInt(e.target.value, 10))}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:outline-none"
+            >
+              <option value="5">5 Readings</option>
+              <option value="10">10 Readings</option>
+              <option value="25">25 Readings</option>
+              <option value="50">50 Readings</option>
+            </select>
 
-          <button
-            onClick={handleSimulate}
-            disabled={isSimulating}
-            className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-cyan-500/20 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{isSimulating ? "Ingesting..." : "Ingest Mock Telemetry"}</span>
-          </button>
+            <button
+              onClick={handleSimulate}
+              disabled={isSimulating}
+              className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-cyan-500/20 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isSimulating ? "Ingesting..." : "Ingest Mock Telemetry"}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 flex items-center gap-2.5 text-xs text-slate-400">
+          <Lock className="h-3.5 w-3.5 text-slate-500" />
+          <span>Read-only viewer access: live telemetry streaming is active, mock telemetry simulation requires Operator or Administrator role.</span>
+        </div>
+      )}
 
       {/* Filter and Telemetry Table */}
       <div className="rounded-2xl border border-slate-800/80 bg-slate-900/50 shadow-xl overflow-hidden">
-        {/* Filter header */}
         <div className="p-4 border-b border-slate-800 flex flex-wrap items-center gap-3 bg-slate-900/80">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Filter className="h-3.5 w-3.5" />
@@ -188,7 +270,6 @@ const Monitoring = () => {
           )}
         </div>
 
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

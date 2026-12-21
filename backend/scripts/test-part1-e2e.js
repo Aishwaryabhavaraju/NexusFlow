@@ -115,7 +115,10 @@ const runE2ETests = async () => {
     console.log("\n--> TEST 4: Graph Validation API (POST /api/graphs/validate)");
     const valRes = await fetch(`${baseURL}/graphs/validate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify(sampleGraph)
     });
     const valData = await valRes.json();
@@ -167,7 +170,10 @@ const runE2ETests = async () => {
     console.log("\n--> TEST 7: Mock Telemetry Generator (POST /api/telemetry/mock)");
     const mockRes = await fetch(`${baseURL}/telemetry/mock`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify({ count: 12 })
     });
     const mockData = await mockRes.json();
@@ -178,7 +184,9 @@ const runE2ETests = async () => {
 
     // 8. Query Telemetry with Filters
     console.log("\n--> TEST 8: Query Filtered Telemetry (GET /api/telemetry?deviceId=TURBINE-001)");
-    const queryRes = await fetch(`${baseURL}/telemetry?deviceId=TURBINE-001&limit=5`);
+    const queryRes = await fetch(`${baseURL}/telemetry?deviceId=TURBINE-001&limit=5`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
     const queryData = await queryRes.json();
     if (!queryRes.ok) {
       throw new Error(`Telemetry query failed: ${JSON.stringify(queryData)}`);
@@ -187,7 +195,9 @@ const runE2ETests = async () => {
 
     // 9. Dashboard Aggregation API
     console.log("\n--> TEST 9: Dashboard Aggregated Stats (GET /api/dashboard/stats)");
-    const dashRes = await fetch(`${baseURL}/dashboard/stats`);
+    const dashRes = await fetch(`${baseURL}/dashboard/stats`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
     const dashData = await dashRes.json();
     if (!dashRes.ok) {
       throw new Error(`Dashboard stats failed: ${JSON.stringify(dashData)}`);

@@ -1,5 +1,8 @@
 const Telemetry = require("../models/telemetry.model");
-const { publishTelemetry } = require("../services/telemetryStream.service");
+const {
+  publishTelemetry,
+  publishTelemetryBatch
+} = require("../services/telemetryStream.service");
 const { emitTelemetry } = require("../utils/socket");
 
 /**
@@ -20,7 +23,8 @@ const validateReading = (item) => {
     throw new Error("A valid metric name is required");
   }
 
-  if (typeof item.value !== "number" || !Number.isFinite(item.value)) {
+  const numericValue = Number(item.value);
+  if (typeof item.value === "boolean" || !Number.isFinite(numericValue)) {
     throw new Error("Telemetry value must be a valid finite number");
   }
 
@@ -35,7 +39,7 @@ const validateReading = (item) => {
       deviceId: deviceId.trim(),
       metric: metric.trim()
     },
-    value: item.value
+    value: numericValue
   };
 };
 
@@ -49,7 +53,7 @@ const ingestSingle = async (req, res, next) => {
     // Save into native MongoDB Time-Series collection
     const saved = await Telemetry.create(docData);
 
-    // Feed to RxJS stream processor for rules and compiler pipelines
+    // Feed to RxJS stream processor and broadcast telemetry:update
     publishTelemetry({
       deviceId: docData.metadata.deviceId,
       metric: docData.metadata.metric,
@@ -57,7 +61,7 @@ const ingestSingle = async (req, res, next) => {
       timestamp: docData.timestamp
     });
 
-    // Notify connected Socket.IO clients
+    // Notify Part 1 listeners
     emitTelemetry("telemetry:reading", {
       _id: saved._id,
       deviceId: docData.metadata.deviceId,
@@ -92,19 +96,20 @@ const ingestBulk = async (req, res, next) => {
   try {
     const rawReadings = Array.isArray(req.body)
       ? req.body
-      : req.body.readings;
+      : req.body?.events || req.body?.readings;
 
     if (!Array.isArray(rawReadings) || rawReadings.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "An array of readings is required in request body"
+        message: "An array of events or readings is required in request body"
       });
     }
 
-    if (rawReadings.length > 5000) {
+    const MAX_BATCH_SIZE = Number(process.env.MAX_TELEMETRY_BATCH_SIZE || 5000);
+    if (rawReadings.length > MAX_BATCH_SIZE) {
       return res.status(400).json({
         success: false,
-        message: "Bulk ingestion batch exceeds maximum limit of 5000 readings"
+        message: `Bulk ingestion batch exceeds maximum limit of ${MAX_BATCH_SIZE} readings`
       });
     }
 
@@ -115,7 +120,8 @@ const ingestBulk = async (req, res, next) => {
       } catch (err) {
         return res.status(400).json({
           success: false,
-          message: `Validation failed at reading index ${i}: ${err.message}`
+          message: `Validation failed at reading index ${i}: ${err.message}`,
+          invalidEvent: rawReadings[i]
         });
       }
     }
@@ -125,17 +131,17 @@ const ingestBulk = async (req, res, next) => {
       ordered: false
     });
 
-    // Forward readings to RxJS stream
-    validatedDocs.forEach((doc) => {
-      publishTelemetry({
-        deviceId: doc.metadata.deviceId,
-        metric: doc.metadata.metric,
-        value: doc.value,
-        timestamp: doc.timestamp
-      });
-    });
+    const normalizedEvents = validatedDocs.map((doc) => ({
+      deviceId: doc.metadata.deviceId,
+      metric: doc.metadata.metric,
+      value: doc.value,
+      timestamp: doc.timestamp
+    }));
 
-    // Notify connected real-time clients
+    // Publish batch to RxJS stream and broadcast telemetry:batch
+    publishTelemetryBatch(normalizedEvents);
+
+    // Also emit legacy Part 1 event
     emitTelemetry("telemetry:bulk", {
       count: inserted.length,
       timestamp: new Date()
@@ -144,6 +150,8 @@ const ingestBulk = async (req, res, next) => {
     return res.status(201).json({
       success: true,
       message: `Successfully ingested ${inserted.length} telemetry readings`,
+      received: rawReadings.length,
+      inserted: inserted.length,
       count: inserted.length
     });
   } catch (error) {
@@ -229,7 +237,6 @@ const getTelemetryStats = async (req, res, next) => {
       Telemetry.distinct("metadata.metric")
     ]);
 
-    // Get latest reading per device
     const latestPerDevice = await Promise.all(
       devices.map(async (deviceId) => {
         const latest = await Telemetry.findOne({
@@ -299,14 +306,14 @@ const generateMockTelemetry = async (req, res, next) => {
 
     const inserted = await Telemetry.insertMany(mockDocs, { ordered: false });
 
-    mockDocs.forEach((doc) => {
-      publishTelemetry({
-        deviceId: doc.metadata.deviceId,
-        metric: doc.metadata.metric,
-        value: doc.value,
-        timestamp: doc.timestamp
-      });
-    });
+    const normalizedEvents = mockDocs.map((doc) => ({
+      deviceId: doc.metadata.deviceId,
+      metric: doc.metadata.metric,
+      value: doc.value,
+      timestamp: doc.timestamp
+    }));
+
+    normalizedEvents.forEach((ev) => publishTelemetry(ev));
 
     emitTelemetry("telemetry:bulk", {
       count: inserted.length,
@@ -317,12 +324,7 @@ const generateMockTelemetry = async (req, res, next) => {
       success: true,
       message: `Generated and ingested ${inserted.length} mock telemetry events`,
       count: inserted.length,
-      data: mockDocs.map((d) => ({
-        deviceId: d.metadata.deviceId,
-        metric: d.metadata.metric,
-        value: d.value,
-        timestamp: d.timestamp
-      }))
+      data: normalizedEvents
     });
   } catch (error) {
     next(error);

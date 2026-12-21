@@ -3,30 +3,35 @@ const express = require("express");
 const router = express.Router();
 
 const {
-    createGraph,
-    getAllGraphs,
-    getGraphById,
-    updateGraph,
-    deleteGraph,
-    validateGraphController
+  createGraph,
+  getAllGraphs,
+  getGraphById,
+  updateGraph,
+  deleteGraph,
+  validateGraphController
 } = require("../controllers/graph.controller");
+const { protect, authorize } = require("../middleware/auth.middleware");
+const { ROLES } = require("../constants/rbac.constants");
 
-// Create a new graph
-router.post("/", createGraph);
+// All workflow graph endpoints require authentication
+router.use(protect);
 
-// Validate graph configuration
-router.post("/validate", validateGraphController);
+// Create a new graph (Operator / Admin)
+router.post("/", authorize(ROLES.OPERATOR, ROLES.ADMIN), createGraph);
 
-// Retrieve all graphs
-router.get("/", getAllGraphs);
+// Validate graph configuration (Operator / Admin)
+router.post("/validate", authorize(ROLES.OPERATOR, ROLES.ADMIN), validateGraphController);
 
-// Retrieve a specific graph
-router.get("/:graphId", getGraphById);
+// Retrieve all graphs (Viewer / Operator / Admin)
+router.get("/", authorize(ROLES.VIEWER, ROLES.OPERATOR, ROLES.ADMIN), getAllGraphs);
 
-// Update an existing graph
-router.put("/:graphId", updateGraph);
+// Retrieve a specific graph (Viewer / Operator / Admin)
+router.get("/:graphId", authorize(ROLES.VIEWER, ROLES.OPERATOR, ROLES.ADMIN), getGraphById);
 
-// Delete a graph
-router.delete("/:graphId", deleteGraph);
+// Update an existing graph (Operator / Admin)
+router.put("/:graphId", authorize(ROLES.OPERATOR, ROLES.ADMIN), updateGraph);
+
+// Delete a graph (Admin only)
+router.delete("/:graphId", authorize(ROLES.ADMIN), deleteGraph);
 
 module.exports = router;

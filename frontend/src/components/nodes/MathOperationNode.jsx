@@ -1,8 +1,9 @@
 import React, { memo } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { Calculator } from "lucide-react";
+import LiveValueBadge from "./LiveValueBadge";
 
-const MathOperationNode = ({ id, data, selected }) => {
+const MathOperationNode = ({ data, selected }) => {
   const getOpSymbol = (op) => {
     switch (op) {
       case "add": return "+";
@@ -15,10 +16,12 @@ const MathOperationNode = ({ id, data, selected }) => {
 
   return (
     <div
-      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-all ${
-        selected
-          ? "border-amber-400 ring-2 ring-amber-400/30 shadow-amber-500/20"
-          : "border-slate-800 hover:border-slate-700"
+      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-colors ${
+        data._active
+          ? "border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-500/20"
+          : selected
+            ? "border-amber-400 ring-2 ring-amber-400/30 shadow-amber-500/20"
+            : "border-slate-800 hover:border-slate-700"
       }`}
     >
       <Handle
@@ -56,6 +59,8 @@ const MathOperationNode = ({ id, data, selected }) => {
           </span>
         </div>
       </div>
+
+      <LiveValueBadge active={data._active} lastValue={data._lastValue} />
 
       <Handle
         type="source"

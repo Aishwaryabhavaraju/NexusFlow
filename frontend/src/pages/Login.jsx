@@ -100,7 +100,7 @@ const Login = () => {
           <div className="mt-6 pt-5 border-t border-slate-800 text-center text-xs text-slate-400">
             Don't have an account?{" "}
             <Link to="/register" className="text-cyan-400 hover:underline font-medium">
-              Create operator account
+              Create an account
             </Link>
           </div>
         </div>

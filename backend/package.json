@@ -15,14 +15,27 @@
     "test:math": "node scripts/test-math-threshold.js",
     "test:moving-average": "node scripts/test-moving-average.js",
     "test:action": "node scripts/test-action-trigger.js",
+    "test:rules": "node scripts/test-workflow-apis.js",
+    "test:rbac": "node scripts/test-rbac.js",
+    "test:socket": "node scripts/test-socket-events.js",
+    "test:sms": "node scripts/test-sms-alert.js",
+    "test:webhook": "node scripts/test-webhook.js",
+    "test:history": "node scripts/test-history-apis.js",
+    "test:performance": "node scripts/test-performance.js",
+    "test:load": "node scripts/load-test.js",
+    "test:ingestion": "node scripts/ingestion-benchmark.js",
     "test:pipeline": "node scripts/test-pipeline-builder.js",
+    "test:core-nodes": "node scripts/test-core-nodes.js",
+    "test:live-telemetry": "node scripts/test-live-telemetry.js",
     "test:e2e": "node scripts/test-e2e.js",
-    "test:e2e:workflow": "node scripts/test-e2e-workflow.js"
+    "test:e2e:workflow": "node scripts/test-e2e-workflow.js",
+    "test:part1": "node scripts/test-part1-backend.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -35,6 +48,7 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4"
   }
 }

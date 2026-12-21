@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { useSocketEvents } from "../hooks/useSocketEvents";
 import {
   Workflow,
   Plus,
@@ -8,32 +10,33 @@ import {
   Square,
   Trash2,
   Edit,
+  Eye,
   CheckCircle,
   AlertTriangle,
   RefreshCw,
-  ExternalLink
+  History
 } from "lucide-react";
 
 const WorkflowList = () => {
+  const { can } = useAuth();
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [runtimeStatus, setRuntimeStatus] = useState({});
   const [actionMessage, setActionMessage] = useState(null);
   const navigate = useNavigate();
 
-  const fetchWorkflows = async () => {
+  const fetchWorkflows = useCallback(async () => {
     setLoading(true);
     try {
       const res = await API.get("/graphs");
       setWorkflows(res.data.data);
 
-      // Check runtime statuses for each workflow
       const statuses = {};
       for (const w of res.data.data) {
         try {
           const statusRes = await API.get(`/rules/${w._id}/status`);
-          statuses[w._id] = statusRes.data.status;
-        } catch (e) {
+          statuses[w._id] = statusRes.data?.data?.status || statusRes.data?.status || "stopped";
+        } catch {
           statuses[w._id] = "stopped";
         }
       }
@@ -43,11 +46,40 @@ const WorkflowList = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchWorkflows();
+  }, [fetchWorkflows]);
+
+  const handleStarted = useCallback((payload) => {
+    if (payload?.graphId) {
+      setRuntimeStatus((prev) => ({ ...prev, [payload.graphId]: "running" }));
+    }
   }, []);
+
+  const handleStopped = useCallback((payload) => {
+    if (payload?.graphId) {
+      setRuntimeStatus((prev) => ({ ...prev, [payload.graphId]: "stopped" }));
+    }
+  }, []);
+
+  const handleError = useCallback((payload) => {
+    if (payload?.graphId) {
+      setRuntimeStatus((prev) => ({ ...prev, [payload.graphId]: "error" }));
+    }
+  }, []);
+
+  useSocketEvents({
+    onWorkflowStarted: handleStarted,
+    onWorkflowStopped: handleStopped,
+    onWorkflowError: handleError
+  });
+
+  const showMessage = (type, text) => {
+    setActionMessage({ type, text });
+    setTimeout(() => setActionMessage(null), 5000);
+  };
 
   const handleStartWorkflow = async (id, name) => {
     try {
@@ -81,11 +113,6 @@ const WorkflowList = () => {
     }
   };
 
-  const showMessage = (type, text) => {
-    setActionMessage({ type, text });
-    setTimeout(() => setActionMessage(null), 5000);
-  };
-
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -95,7 +122,7 @@ const WorkflowList = () => {
             Configured IoT Workflows
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Visual graphs serialized in MongoDB, compiled into active event processing pipelines.
+            Visual graphs serialized in MongoDB, compiled into active RxJS event processing pipelines.
           </p>
         </div>
 
@@ -107,13 +134,15 @@ const WorkflowList = () => {
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
           </button>
-          <Link
-            to="/builder"
-            className="flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-md shadow-cyan-500/20 hover:bg-cyan-400 transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>New Workflow</span>
-          </Link>
+          {can("workflows:create") && (
+            <Link
+              to="/builder"
+              className="flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-md shadow-cyan-500/20 hover:bg-cyan-400 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span>New Workflow</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -151,7 +180,8 @@ const WorkflowList = () => {
             <tbody className="divide-y divide-slate-800/60">
               {workflows.length > 0 ? (
                 workflows.map((w) => {
-                  const isRunning = runtimeStatus[w._id] === "running";
+                  const status = runtimeStatus[w._id] || "stopped";
+                  const isRunning = status === "running";
                   return (
                     <tr key={w._id} className="hover:bg-slate-800/30 transition-colors">
                       <td className="py-4 px-5">
@@ -180,18 +210,20 @@ const WorkflowList = () => {
                       </td>
                       <td className="py-4 px-5">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono ${
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono uppercase ${
                             isRunning
                               ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
-                              : "bg-slate-800/80 text-slate-400"
+                              : status === "error"
+                                ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                : "bg-slate-800/80 text-slate-400"
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              isRunning ? "bg-cyan-400 animate-ping" : "bg-slate-500"
+                              isRunning ? "bg-cyan-400" : status === "error" ? "bg-rose-400" : "bg-slate-500"
                             }`}
                           />
-                          {isRunning ? "RUNNING" : "STOPPED"}
+                          {status}
                         </span>
                       </td>
                       <td className="py-4 px-5 text-slate-400 font-mono text-[11px]">
@@ -202,39 +234,51 @@ const WorkflowList = () => {
                       </td>
                       <td className="py-4 px-5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {isRunning ? (
-                            <button
-                              onClick={() => handleStopWorkflow(w._id, w.name)}
-                              className="rounded-lg p-1.5 text-amber-400 hover:bg-amber-500/10"
-                              title="Stop Workflow Runtime"
-                            >
-                              <Square className="h-4 w-4" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleStartWorkflow(w._id, w.name)}
-                              className="rounded-lg p-1.5 text-emerald-400 hover:bg-emerald-500/10"
-                              title="Start Workflow Runtime"
-                            >
-                              <Play className="h-4 w-4" />
-                            </button>
+                          {can("workflows:execute") && (
+                            isRunning ? (
+                              <button
+                                onClick={() => handleStopWorkflow(w._id, w.name)}
+                                className="rounded-lg p-1.5 text-amber-400 hover:bg-amber-500/10"
+                                title="Stop Workflow Runtime"
+                              >
+                                <Square className="h-4 w-4" />
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleStartWorkflow(w._id, w.name)}
+                                className="rounded-lg p-1.5 text-emerald-400 hover:bg-emerald-500/10"
+                                title="Start Workflow Runtime"
+                              >
+                                <Play className="h-4 w-4" />
+                              </button>
+                            )
                           )}
+
+                          <button
+                            onClick={() => navigate(`/history?tab=executions&workflowId=${w._id}`)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:text-cyan-400 hover:bg-slate-800"
+                            title="View Execution Logs"
+                          >
+                            <History className="h-4 w-4" />
+                          </button>
 
                           <button
                             onClick={() => navigate(`/builder/${w._id}`)}
                             className="rounded-lg p-1.5 text-slate-400 hover:text-cyan-400 hover:bg-slate-800"
-                            title="Edit in Visual Builder"
+                            title={can("workflows:edit") ? "Edit in Visual Builder" : "Inspect Workflow (Read-Only)"}
                           >
-                            <Edit className="h-4 w-4" />
+                            {can("workflows:edit") ? <Edit className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
 
-                          <button
-                            onClick={() => handleDeleteWorkflow(w._id, w.name)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800"
-                            title="Delete Workflow"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {can("workflows:delete") && (
+                            <button
+                              onClick={() => handleDeleteWorkflow(w._id, w.name)}
+                              className="rounded-lg p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800"
+                              title="Delete Workflow (Administrator)"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

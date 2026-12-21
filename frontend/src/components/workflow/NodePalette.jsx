@@ -1,5 +1,5 @@
 import React from "react";
-import { Radio, SlidersHorizontal, Calculator, Gauge, MessageSquare, Zap, Plus } from "lucide-react";
+import { Radio, SlidersHorizontal, Calculator, Gauge, MessageSquare, Zap, Globe, Plus } from "lucide-react";
 
 const NODE_PALETTE_ITEMS = [
   {
@@ -57,6 +57,9 @@ const NODE_PALETTE_ITEMS = [
     color: "purple",
     defaultData: {
       label: "SMS Alert",
+      phoneNumber: "+919876543210",
+      recipientName: "Operations Team",
+      severity: "critical",
       message: "High temperature alert detected!"
     }
   },
@@ -69,7 +72,23 @@ const NODE_PALETTE_ITEMS = [
     defaultData: {
       label: "Action Trigger",
       actionType: "alert",
+      severity: "warning",
       message: "Threshold rule triggered!"
+    }
+  },
+  {
+    type: "webhook",
+    label: "Outbound Webhook",
+    description: "POST JSON alert to external API",
+    icon: Globe,
+    color: "sky",
+    defaultData: {
+      label: "Outbound Webhook",
+      url: "http://localhost:4000/mock-webhook",
+      method: "POST",
+      severity: "critical",
+      timeout: 5000,
+      message: "Threshold alert delivered via webhook!"
     }
   }
 ];
@@ -125,7 +144,7 @@ const NodePalette = ({ onAddNode }) => {
         <div className="rounded-xl bg-slate-950/80 p-3 border border-slate-800">
           <p className="text-[11px] text-slate-400 font-medium">Quick Tip</p>
           <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-            Connect nodes from left to right: Source &rarr; Filter &rarr; Condition &rarr; Action.
+            Connect nodes from left to right: Source &rarr; Filter &rarr; Condition &rarr; Action / Webhook.
           </p>
         </div>
       </div>

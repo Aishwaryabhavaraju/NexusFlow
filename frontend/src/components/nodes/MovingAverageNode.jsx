@@ -1,14 +1,17 @@
 import React, { memo } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { SlidersHorizontal } from "lucide-react";
+import LiveValueBadge from "./LiveValueBadge";
 
-const MovingAverageNode = ({ id, data, selected }) => {
+const MovingAverageNode = ({ data, selected }) => {
   return (
     <div
-      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-all ${
-        selected
-          ? "border-indigo-400 ring-2 ring-indigo-400/30 shadow-indigo-500/20"
-          : "border-slate-800 hover:border-slate-700"
+      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-colors ${
+        data._active
+          ? "border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-500/20"
+          : selected
+            ? "border-indigo-400 ring-2 ring-indigo-400/30 shadow-indigo-500/20"
+            : "border-slate-800 hover:border-slate-700"
       }`}
     >
       <Handle
@@ -40,6 +43,8 @@ const MovingAverageNode = ({ id, data, selected }) => {
           </span>
         </div>
       </div>
+
+      <LiveValueBadge active={data._active} lastValue={data._lastValue} />
 
       <Handle
         type="source"

@@ -4,7 +4,8 @@ const NODE_TYPES = {
   MATH_OPERATION: "mathOperation",
   THRESHOLD: "threshold",
   SMS_ALERT: "smsAlert",
-  ACTION_TRIGGER: "actionTrigger"
+  ACTION_TRIGGER: "actionTrigger",
+  WEBHOOK: "webhook"
 };
 
 const DEFAULT_GRAPH_CONFIG = {

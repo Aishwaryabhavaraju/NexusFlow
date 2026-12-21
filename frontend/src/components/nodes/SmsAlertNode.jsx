@@ -1,14 +1,17 @@
 import React, { memo } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { MessageSquare } from "lucide-react";
+import LiveValueBadge from "./LiveValueBadge";
 
-const SmsAlertNode = ({ id, data, selected }) => {
+const SmsAlertNode = ({ data, selected }) => {
   return (
     <div
-      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-all ${
-        selected
-          ? "border-purple-400 ring-2 ring-purple-400/30 shadow-purple-500/20"
-          : "border-slate-800 hover:border-slate-700"
+      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-colors ${
+        data._active
+          ? "border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-500/20"
+          : selected
+            ? "border-purple-400 ring-2 ring-purple-400/30 shadow-purple-500/20"
+            : "border-slate-800 hover:border-slate-700"
       }`}
     >
       <Handle
@@ -33,6 +36,14 @@ const SmsAlertNode = ({ id, data, selected }) => {
       </div>
 
       <div className="mt-2.5 space-y-1.5 text-[11px]">
+        {data.phoneNumber && (
+          <div className="flex items-center justify-between text-slate-400">
+            <span>Recipient:</span>
+            <span className="font-mono text-[10px] text-purple-300 bg-purple-950/60 px-1.5 py-0.5 rounded">
+              {data.phoneNumber}
+            </span>
+          </div>
+        )}
         <div className="text-slate-400">
           <span className="block mb-1">Message:</span>
           <p className="font-sans text-[11px] text-slate-200 bg-slate-800/80 p-1.5 rounded line-clamp-2 italic">
@@ -40,6 +51,8 @@ const SmsAlertNode = ({ id, data, selected }) => {
           </p>
         </div>
       </div>
+
+      <LiveValueBadge active={data._active} lastValue={data._lastValue} />
     </div>
   );
 };

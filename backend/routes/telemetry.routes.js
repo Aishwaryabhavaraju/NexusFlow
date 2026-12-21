@@ -7,18 +7,18 @@ const {
   getTelemetryStats,
   generateMockTelemetry
 } = require("../controllers/telemetry.controller");
+const { protect, authorize } = require("../middleware/auth.middleware");
+const { ROLES } = require("../constants/rbac.constants");
 
-// Telemetry statistics
-router.get("/stats", getTelemetryStats);
+// Control-plane telemetry queries (Viewer / Operator / Admin)
+router.get("/stats", protect, authorize(ROLES.VIEWER, ROLES.OPERATOR, ROLES.ADMIN), getTelemetryStats);
+router.get("/", protect, authorize(ROLES.VIEWER, ROLES.OPERATOR, ROLES.ADMIN), getTelemetry);
 
-// Mock telemetry generator
-router.post("/mock", generateMockTelemetry);
+// Interactive telemetry simulation (Operator / Admin)
+router.post("/mock", protect, authorize(ROLES.OPERATOR, ROLES.ADMIN), generateMockTelemetry);
 
-// Bulk ingestion
+// Device / Gateway telemetry ingestion (supports M2M ingestion & benchmarking)
 router.post("/bulk", ingestBulk);
-
-// Single ingestion & query
 router.post("/", ingestSingle);
-router.get("/", getTelemetry);
 
 module.exports = router;

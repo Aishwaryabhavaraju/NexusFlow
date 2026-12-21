@@ -4,6 +4,7 @@ import MathOperationNode from "./MathOperationNode";
 import ThresholdNode from "./ThresholdNode";
 import SmsAlertNode from "./SmsAlertNode";
 import ActionTriggerNode from "./ActionTriggerNode";
+import WebhookNode from "./WebhookNode";
 
 export const nodeTypes = {
   sensor: SensorNode,
@@ -11,7 +12,8 @@ export const nodeTypes = {
   mathOperation: MathOperationNode,
   threshold: ThresholdNode,
   smsAlert: SmsAlertNode,
-  actionTrigger: ActionTriggerNode
+  actionTrigger: ActionTriggerNode,
+  webhook: WebhookNode
 };
 
 export {
@@ -20,5 +22,6 @@ export {
   MathOperationNode,
   ThresholdNode,
   SmsAlertNode,
-  ActionTriggerNode
+  ActionTriggerNode,
+  WebhookNode
 };

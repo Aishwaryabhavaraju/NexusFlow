@@ -1,14 +1,17 @@
 import React, { memo } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { Radio } from "lucide-react";
+import LiveValueBadge from "./LiveValueBadge";
 
-const SensorNode = ({ id, data, selected }) => {
+const SensorNode = ({ data, selected }) => {
   return (
     <div
-      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-all ${
-        selected
-          ? "border-cyan-400 ring-2 ring-cyan-400/30 shadow-cyan-500/20"
-          : "border-slate-800 hover:border-slate-700"
+      className={`min-w-[210px] rounded-xl border bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl transition-colors ${
+        data._active
+          ? "border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-500/20"
+          : selected
+            ? "border-cyan-400 ring-2 ring-cyan-400/30 shadow-cyan-500/20"
+            : "border-slate-800 hover:border-slate-700"
       }`}
     >
       <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-800">
@@ -40,7 +43,8 @@ const SensorNode = ({ id, data, selected }) => {
         </div>
       </div>
 
-      {/* Output Handle */}
+      <LiveValueBadge active={data._active} lastValue={data._lastValue} />
+
       <Handle
         type="source"
         position={Position.Right}

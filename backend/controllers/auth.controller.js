@@ -1,5 +1,11 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const User = require("../models/user.model");
+const {
+  ROLES,
+  getPermissionsForRole,
+  getRoleDefinitions
+} = require("../constants/rbac.constants");
 
 const generateToken = (id) => {
   return jwt.sign(
@@ -10,6 +16,15 @@ const generateToken = (id) => {
     }
   );
 };
+
+const formatUserResponse = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  permissions: getPermissionsForRole(user.role),
+  createdAt: user.createdAt
+});
 
 // @desc    Register a new user
 // @route   POST /api/auth/register
@@ -25,6 +40,14 @@ const register = async (req, res, next) => {
       });
     }
 
+    const assignedRole = role || ROLES.OPERATOR;
+    if (!Object.values(ROLES).includes(assignedRole)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid role '${assignedRole}'. Allowed roles: ${Object.values(ROLES).join(", ")}`
+      });
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({
@@ -37,7 +60,7 @@ const register = async (req, res, next) => {
       name,
       email,
       password,
-      role: role || "operator"
+      role: assignedRole
     });
 
     const token = generateToken(user._id);
@@ -47,12 +70,7 @@ const register = async (req, res, next) => {
       message: "User registered successfully",
       data: {
         token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role
-        }
+        user: formatUserResponse(user)
       }
     });
   } catch (error) {
@@ -97,12 +115,7 @@ const login = async (req, res, next) => {
       message: "Logged in successfully",
       data: {
         token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role
-        }
+        user: formatUserResponse(user)
       }
     });
   } catch (error) {
@@ -118,13 +131,146 @@ const getMe = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        user: {
-          id: req.user._id,
-          name: req.user.name,
-          email: req.user.email,
-          role: req.user.role
-        }
+        user: formatUserResponse(req.user)
       }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get RBAC role definitions (public metadata for registration/UI)
+// @route   GET /api/auth/roles
+// @access  Public
+const getPublicRoles = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    data: getRoleDefinitions()
+  });
+};
+
+// @desc    Get RBAC role definitions & current user permissions
+// @route   GET /api/auth/permissions
+// @access  Private
+const getPermissions = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      role: req.user.role,
+      permissions: getPermissionsForRole(req.user.role),
+      roles: getRoleDefinitions()
+    }
+  });
+};
+
+// @desc    List all users (Administrator only)
+// @route   GET /api/auth/users
+// @access  Private (Admin)
+const listUsers = async (req, res, next) => {
+  try {
+    const users = await User.find().sort({ createdAt: -1 }).lean();
+
+    res.status(200).json({
+      success: true,
+      count: users.length,
+      data: users.map((u) => ({
+        id: u._id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        permissions: getPermissionsForRole(u.role),
+        createdAt: u.createdAt
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update a user's role (Administrator only)
+// @route   PATCH /api/auth/users/:userId/role
+// @access  Private (Admin)
+const updateUserRole = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    const { role } = req.body;
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID"
+      });
+    }
+
+    if (!Object.values(ROLES).includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid role '${role}'. Allowed roles: ${Object.values(ROLES).join(", ")}`
+      });
+    }
+
+    if (String(req.user._id) === String(userId) && role !== ROLES.ADMIN) {
+      return res.status(400).json({
+        success: false,
+        message: "Administrators cannot demote their own account"
+      });
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { role },
+      { returnDocument: "after", runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Updated ${updated.name}'s role to ${updated.role}`,
+      data: formatUserResponse(updated)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete a user account (Administrator only)
+// @route   DELETE /api/auth/users/:userId
+// @access  Private (Admin)
+const deleteUser = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID"
+      });
+    }
+
+    if (String(req.user._id) === String(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Administrators cannot delete their own active account"
+      });
+    }
+
+    const deleted = await User.findByIdAndDelete(userId);
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "User account deleted"
     });
   } catch (error) {
     next(error);
@@ -134,5 +280,10 @@ const getMe = async (req, res, next) => {
 module.exports = {
   register,
   login,
-  getMe
+  getMe,
+  getPublicRoles,
+  getPermissions,
+  listUsers,
+  updateUserRole,
+  deleteUser
 };
