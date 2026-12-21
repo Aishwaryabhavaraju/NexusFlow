@@ -147,3 +147,11 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# NexusFlow benchmark reports & OS/IDE artifacts
+reports/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+!.vscode/extensions.json
